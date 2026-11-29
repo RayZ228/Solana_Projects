@@ -1,0 +1,1070 @@
+{
+  "address": "DnWzBhWKYeNNy4uYPZHrQNmfvUEa2ztqGpKw4Yhj3j4F",
+  "metadata": {
+    "name": "spark",
+    "version": "0.2.0",
+    "spec": "0.1.0",
+    "description": "Spark - anti-scam milestone crowdfunding on Solana"
+  },
+  "instructions": [
+    {
+      "name": "create_campaign",
+      "discriminator": [
+        111,
+        131,
+        187,
+        98,
+        160,
+        193,
+        114,
+        244
+      ],
+      "accounts": [
+        {
+          "name": "campaign",
+          "writable": true
+        },
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "id",
+          "type": "u64"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "description",
+          "type": "string"
+        },
+        {
+          "name": "image_url",
+          "type": "string"
+        },
+        {
+          "name": "category",
+          "type": "u8"
+        },
+        {
+          "name": "goal",
+          "type": "u64"
+        },
+        {
+          "name": "deadline",
+          "type": "i64"
+        }
+      ]
+    },
+    {
+      "name": "donate",
+      "discriminator": [
+        121,
+        186,
+        218,
+        211,
+        73,
+        70,
+        196,
+        180
+      ],
+      "accounts": [
+        {
+          "name": "campaign",
+          "writable": true
+        },
+        {
+          "name": "contribution",
+          "writable": true
+        },
+        {
+          "name": "donor",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        },
+        {
+          "name": "message",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "withdraw",
+      "discriminator": [
+        183,
+        18,
+        70,
+        156,
+        148,
+        109,
+        161,
+        34
+      ],
+      "accounts": [
+        {
+          "name": "campaign",
+          "writable": true
+        },
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "submit_milestone_proof",
+      "discriminator": [
+        95,
+        246,
+        144,
+        35,
+        212,
+        197,
+        162,
+        197
+      ],
+      "accounts": [
+        {
+          "name": "campaign",
+          "writable": true
+        },
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        }
+      ],
+      "args": [
+        {
+          "name": "summary",
+          "type": "string"
+        },
+        {
+          "name": "proof_url",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "vote_milestone",
+      "discriminator": [
+        43,
+        27,
+        71,
+        239,
+        231,
+        20,
+        102,
+        156
+      ],
+      "accounts": [
+        {
+          "name": "campaign",
+          "writable": true
+        },
+        {
+          "name": "contribution",
+          "writable": true
+        },
+        {
+          "name": "donor",
+          "writable": true,
+          "signer": true
+        }
+      ],
+      "args": [
+        {
+          "name": "approve",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "freeze_campaign",
+      "discriminator": [
+        165,
+        89,
+        137,
+        206,
+        78,
+        240,
+        248,
+        118
+      ],
+      "accounts": [
+        {
+          "name": "campaign",
+          "writable": true
+        },
+        {
+          "name": "contribution",
+          "writable": true
+        },
+        {
+          "name": "donor",
+          "writable": true,
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancel_campaign",
+      "discriminator": [
+        66,
+        10,
+        32,
+        138,
+        122,
+        36,
+        134,
+        202
+      ],
+      "accounts": [
+        {
+          "name": "campaign",
+          "writable": true
+        },
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "post_update",
+      "discriminator": [
+        133,
+        95,
+        207,
+        175,
+        11,
+        79,
+        118,
+        44
+      ],
+      "accounts": [
+        {
+          "name": "campaign",
+          "writable": true
+        },
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        }
+      ],
+      "args": [
+        {
+          "name": "content",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "refund",
+      "discriminator": [
+        2,
+        96,
+        183,
+        251,
+        63,
+        208,
+        46,
+        46
+      ],
+      "accounts": [
+        {
+          "name": "campaign",
+          "writable": true
+        },
+        {
+          "name": "contribution",
+          "writable": true
+        },
+        {
+          "name": "donor",
+          "writable": true,
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "close_campaign",
+      "discriminator": [
+        65,
+        49,
+        110,
+        7,
+        63,
+        238,
+        206,
+        77
+      ],
+      "accounts": [
+        {
+          "name": "campaign",
+          "writable": true
+        },
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        }
+      ],
+      "args": []
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Campaign",
+      "discriminator": [
+        50,
+        40,
+        49,
+        11,
+        157,
+        220,
+        229,
+        192
+      ]
+    },
+    {
+      "name": "Contribution",
+      "discriminator": [
+        182,
+        187,
+        14,
+        111,
+        72,
+        167,
+        242,
+        212
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "CampaignCreated",
+      "discriminator": [
+        9,
+        98,
+        69,
+        61,
+        53,
+        131,
+        64,
+        152
+      ]
+    },
+    {
+      "name": "DonationMade",
+      "discriminator": [
+        181,
+        70,
+        105,
+        197,
+        198,
+        205,
+        198,
+        197
+      ]
+    },
+    {
+      "name": "FundsWithdrawn",
+      "discriminator": [
+        56,
+        130,
+        230,
+        154,
+        35,
+        92,
+        11,
+        118
+      ]
+    },
+    {
+      "name": "MilestoneProofSubmitted",
+      "discriminator": [
+        207,
+        247,
+        103,
+        220,
+        160,
+        162,
+        65,
+        252
+      ]
+    },
+    {
+      "name": "MilestoneVoted",
+      "discriminator": [
+        136,
+        57,
+        5,
+        53,
+        167,
+        246,
+        6,
+        176
+      ]
+    },
+    {
+      "name": "CampaignFrozen",
+      "discriminator": [
+        150,
+        144,
+        204,
+        113,
+        201,
+        229,
+        191,
+        200
+      ]
+    },
+    {
+      "name": "CampaignCancelled",
+      "discriminator": [
+        121,
+        171,
+        21,
+        55,
+        56,
+        234,
+        121,
+        44
+      ]
+    },
+    {
+      "name": "CampaignUpdatePosted",
+      "discriminator": [
+        140,
+        107,
+        132,
+        177,
+        207,
+        77,
+        47,
+        103
+      ]
+    },
+    {
+      "name": "RefundIssued",
+      "discriminator": [
+        249,
+        16,
+        159,
+        159,
+        93,
+        186,
+        145,
+        206
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "InvalidTitle",
+      "msg": "Title must be 1-64 bytes"
+    },
+    {
+      "code": 6001,
+      "name": "DescriptionTooLong",
+      "msg": "Description must be at most 600 bytes"
+    },
+    {
+      "code": 6002,
+      "name": "ImageUrlTooLong",
+      "msg": "Image URL must be at most 200 bytes"
+    },
+    {
+      "code": 6003,
+      "name": "InvalidCategory",
+      "msg": "Unknown category"
+    },
+    {
+      "code": 6004,
+      "name": "GoalTooSmall",
+      "msg": "Goal must be at least 0.01 SOL"
+    },
+    {
+      "code": 6005,
+      "name": "InvalidDeadline",
+      "msg": "Deadline must be between 1 minute and 90 days from now"
+    },
+    {
+      "code": 6006,
+      "name": "DonationTooSmall",
+      "msg": "Donation must be at least 0.001 SOL"
+    },
+    {
+      "code": 6007,
+      "name": "MessageTooLong",
+      "msg": "Message must be at most 140 bytes"
+    },
+    {
+      "code": 6008,
+      "name": "CampaignCancelled",
+      "msg": "Campaign has been cancelled"
+    },
+    {
+      "code": 6009,
+      "name": "CampaignFrozen",
+      "msg": "Campaign has been frozen by anti-fraud protection"
+    },
+    {
+      "code": 6010,
+      "name": "CampaignCompleted",
+      "msg": "All campaign milestones are already completed"
+    },
+    {
+      "code": 6011,
+      "name": "CampaignEnded",
+      "msg": "Campaign has ended"
+    },
+    {
+      "code": 6012,
+      "name": "GoalNotReached",
+      "msg": "Funding goal has not been reached"
+    },
+    {
+      "code": 6013,
+      "name": "NothingToWithdraw",
+      "msg": "Nothing to withdraw"
+    },
+    {
+      "code": 6014,
+      "name": "AlreadyWithdrawn",
+      "msg": "Funds were already withdrawn"
+    },
+    {
+      "code": 6015,
+      "name": "MilestoneNotUnlocked",
+      "msg": "Current milestone is not unlocked yet — submit Proof of Work first"
+    },
+    {
+      "code": 6016,
+      "name": "InvalidProof",
+      "msg": "Proof summary must be 1-280 bytes"
+    },
+    {
+      "code": 6017,
+      "name": "ProofUrlTooLong",
+      "msg": "Proof URL must be at most 200 bytes"
+    },
+    {
+      "code": 6018,
+      "name": "InvalidMilestoneStage",
+      "msg": "Action not valid for the current milestone stage"
+    },
+    {
+      "code": 6019,
+      "name": "ProofAlreadySubmitted",
+      "msg": "Proof of Work is already submitted for this milestone"
+    },
+    {
+      "code": 6020,
+      "name": "NotInReview",
+      "msg": "Milestone is not currently in review"
+    },
+    {
+      "code": 6021,
+      "name": "AlreadyVoted",
+      "msg": "You have already voted on this milestone"
+    },
+    {
+      "code": 6022,
+      "name": "CannotFreezeYet",
+      "msg": "Campaign cannot be frozen yet — milestone deadline has not passed"
+    },
+    {
+      "code": 6023,
+      "name": "RefundNotAvailable",
+      "msg": "Refunds are not available for this campaign"
+    },
+    {
+      "code": 6024,
+      "name": "CannotClose",
+      "msg": "Campaign cannot be closed yet"
+    },
+    {
+      "code": 6025,
+      "name": "InvalidUpdate",
+      "msg": "Update must be 1-500 bytes"
+    },
+    {
+      "code": 6026,
+      "name": "Unauthorized",
+      "msg": "Only the campaign owner can do this"
+    },
+    {
+      "code": 6027,
+      "name": "InsufficientVaultFunds",
+      "msg": "Vault has insufficient funds"
+    },
+    {
+      "code": 6028,
+      "name": "Overflow",
+      "msg": "Arithmetic overflow"
+    }
+  ],
+  "types": [
+    {
+      "name": "Campaign",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "title",
+            "type": "string"
+          },
+          {
+            "name": "description",
+            "type": "string"
+          },
+          {
+            "name": "image_url",
+            "type": "string"
+          },
+          {
+            "name": "category",
+            "type": "u8"
+          },
+          {
+            "name": "goal",
+            "type": "u64"
+          },
+          {
+            "name": "raised",
+            "type": "u64"
+          },
+          {
+            "name": "withdrawn",
+            "type": "u64"
+          },
+          {
+            "name": "refunded",
+            "type": "u64"
+          },
+          {
+            "name": "donors_count",
+            "type": "u32"
+          },
+          {
+            "name": "refunded_donors",
+            "type": "u32"
+          },
+          {
+            "name": "updates_count",
+            "type": "u32"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "deadline",
+            "type": "i64"
+          },
+          {
+            "name": "cancelled",
+            "type": "bool"
+          },
+          {
+            "name": "frozen",
+            "type": "bool"
+          },
+          {
+            "name": "tranche1_bps",
+            "type": "u16"
+          },
+          {
+            "name": "tranche2_bps",
+            "type": "u16"
+          },
+          {
+            "name": "tranche3_bps",
+            "type": "u16"
+          },
+          {
+            "name": "current_milestone",
+            "type": "u8"
+          },
+          {
+            "name": "milestone_state",
+            "type": "u8"
+          },
+          {
+            "name": "review_window",
+            "type": "i64"
+          },
+          {
+            "name": "review_ends_at",
+            "type": "i64"
+          },
+          {
+            "name": "milestone_deadline",
+            "type": "i64"
+          },
+          {
+            "name": "approve_votes",
+            "type": "u64"
+          },
+          {
+            "name": "veto_votes",
+            "type": "u64"
+          },
+          {
+            "name": "proof_summary",
+            "type": "string"
+          },
+          {
+            "name": "proof_url",
+            "type": "string"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Contribution",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "campaign",
+            "type": "pubkey"
+          },
+          {
+            "name": "donor",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "donations_count",
+            "type": "u32"
+          },
+          {
+            "name": "first_at",
+            "type": "i64"
+          },
+          {
+            "name": "last_at",
+            "type": "i64"
+          },
+          {
+            "name": "last_voted_milestone",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CampaignCreated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "campaign",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "goal",
+            "type": "u64"
+          },
+          {
+            "name": "deadline",
+            "type": "i64"
+          },
+          {
+            "name": "tranche1_bps",
+            "type": "u16"
+          },
+          {
+            "name": "tranche2_bps",
+            "type": "u16"
+          },
+          {
+            "name": "tranche3_bps",
+            "type": "u16"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DonationMade",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "campaign",
+            "type": "pubkey"
+          },
+          {
+            "name": "donor",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "total_raised",
+            "type": "u64"
+          },
+          {
+            "name": "message",
+            "type": "string"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FundsWithdrawn",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "campaign",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "milestone",
+            "type": "u8"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MilestoneProofSubmitted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "campaign",
+            "type": "pubkey"
+          },
+          {
+            "name": "milestone",
+            "type": "u8"
+          },
+          {
+            "name": "summary",
+            "type": "string"
+          },
+          {
+            "name": "proof_url",
+            "type": "string"
+          },
+          {
+            "name": "review_ends_at",
+            "type": "i64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MilestoneVoted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "campaign",
+            "type": "pubkey"
+          },
+          {
+            "name": "donor",
+            "type": "pubkey"
+          },
+          {
+            "name": "milestone",
+            "type": "u8"
+          },
+          {
+            "name": "approve",
+            "type": "bool"
+          },
+          {
+            "name": "weight",
+            "type": "u64"
+          },
+          {
+            "name": "approve_votes",
+            "type": "u64"
+          },
+          {
+            "name": "veto_votes",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CampaignFrozen",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "campaign",
+            "type": "pubkey"
+          },
+          {
+            "name": "milestone",
+            "type": "u8"
+          },
+          {
+            "name": "veto_votes",
+            "type": "u64"
+          },
+          {
+            "name": "raised",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CampaignCancelled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "campaign",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CampaignUpdatePosted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "campaign",
+            "type": "pubkey"
+          },
+          {
+            "name": "index",
+            "type": "u32"
+          },
+          {
+            "name": "content",
+            "type": "string"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RefundIssued",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "campaign",
+            "type": "pubkey"
+          },
+          {
+            "name": "donor",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    }
+  ]
+}

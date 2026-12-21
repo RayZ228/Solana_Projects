@@ -23,8 +23,21 @@ const backerAction = [
   acc('contribution', { writable: true }),
   acc('donor', { writable: true, signer: true }),
 ];
+const adminOnly = [acc('treasury', { writable: true }), acc('admin', { signer: true })];
 
 const instructions = [
+  ix(
+    'init_treasury',
+    [acc('treasury', { writable: true }), acc('admin', { writable: true, signer: true }), acc('system_program', { address: SYSTEM })],
+    [f('fee_bps', 'u16')],
+  ),
+  ix('update_treasury', adminOnly, [f('fee_bps', 'u16'), f('paused', 'bool')]),
+  ix(
+    'withdraw_fees',
+    [acc('treasury', { writable: true }), acc('admin', { signer: true }), acc('recipient', { writable: true })],
+    [f('amount', 'u64')],
+  ),
+  ix('transfer_admin', adminOnly, [f('new_admin', 'pubkey')]),
   ix(
     'create_campaign',
     [acc('campaign', { writable: true }), acc('creator', { writable: true, signer: true }), acc('system_program', { address: SYSTEM })],
@@ -40,7 +53,11 @@ const instructions = [
     ],
     [f('amount', 'u64'), f('message', 'string')],
   ),
-  ix('withdraw', creatorOnly),
+  ix('withdraw', [
+    acc('campaign', { writable: true }),
+    acc('treasury', { writable: true }),
+    acc('creator', { writable: true, signer: true }),
+  ]),
   ix('submit_milestone_proof', creatorOnly, [f('summary', 'string'), f('proof_url', 'string')]),
   ix('vote_milestone', backerAction, [f('approve', 'bool')]),
   ix('freeze_campaign', backerAction),
@@ -51,6 +68,16 @@ const instructions = [
 ];
 
 const structs = {
+  Treasury: [
+    f('admin', 'pubkey'),
+    f('fee_bps', 'u16'),
+    f('total_collected', 'u64'),
+    f('total_withdrawn', 'u64'),
+    f('available_fees', 'u64'),
+    f('payouts_count', 'u32'),
+    f('paused', 'bool'),
+    f('bump', 'u8'),
+  ],
   Campaign: [
     f('creator', 'pubkey'),
     f('id', 'u64'),
@@ -93,6 +120,19 @@ const structs = {
     f('last_voted_milestone', 'u8'),
     f('bump', 'u8'),
   ],
+  TreasuryUpdated: [f('treasury', 'pubkey'), f('admin', 'pubkey'), f('fee_bps', 'u16'), f('paused', 'bool'), f('timestamp', 'i64')],
+  FeeCollected: [
+    f('campaign', 'pubkey'),
+    f('treasury', 'pubkey'),
+    f('milestone', 'u8'),
+    f('gross_amount', 'u64'),
+    f('fee_amount', 'u64'),
+    f('creator_payout', 'u64'),
+    f('fee_bps', 'u16'),
+    f('timestamp', 'i64'),
+  ],
+  FeeWithdrawn: [f('treasury', 'pubkey'), f('admin', 'pubkey'), f('recipient', 'pubkey'), f('amount', 'u64'), f('timestamp', 'i64')],
+  AdminTransferred: [f('treasury', 'pubkey'), f('previous_admin', 'pubkey'), f('new_admin', 'pubkey'), f('timestamp', 'i64')],
   CampaignCreated: [
     f('campaign', 'pubkey'),
     f('creator', 'pubkey'),
@@ -116,6 +156,7 @@ const structs = {
     f('creator', 'pubkey'),
     f('milestone', 'u8'),
     f('amount', 'u64'),
+    f('fee', 'u64'),
     f('timestamp', 'i64'),
   ],
   MilestoneProofSubmitted: [
@@ -148,8 +189,12 @@ const structs = {
   RefundIssued: [f('campaign', 'pubkey'), f('donor', 'pubkey'), f('amount', 'u64'), f('timestamp', 'i64')],
 };
 
-const accountNames = ['Campaign', 'Contribution'];
+const accountNames = ['Treasury', 'Campaign', 'Contribution'];
 const eventNames = [
+  'TreasuryUpdated',
+  'FeeCollected',
+  'FeeWithdrawn',
+  'AdminTransferred',
   'CampaignCreated',
   'DonationMade',
   'FundsWithdrawn',
@@ -167,7 +212,7 @@ const errors = [...errBlock.matchAll(/#\[msg\("([^"]+)"\)\]\s*(\w+),/g)].map((m,
 
 const idl = {
   address,
-  metadata: { name: 'spark', version: '0.2.0', spec: '0.1.0', description: 'Spark - anti-scam milestone crowdfunding on Solana' },
+  metadata: { name: 'spark', version: '0.3.0', spec: '0.1.0', description: 'Spark - anti-scam milestone crowdfunding & protocol treasury on Solana' },
   instructions,
   accounts: accountNames.map((name) => ({ name, discriminator: disc(`account:${name}`) })),
   events: eventNames.map((name) => ({ name, discriminator: disc(`event:${name}`) })),

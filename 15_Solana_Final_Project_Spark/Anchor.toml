@@ -15,4 +15,4 @@ cluster = "Devnet"
 wallet = "~/.config/solana/id.json"
 
 [scripts]
-test = "npx tsx scripts/e2e.ts"
+test = "node scripts/e2e.ts"

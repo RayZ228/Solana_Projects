@@ -20,6 +20,8 @@ export const LIMITS = {
 export const MIN_GOAL_SOL = 0.01
 export const MIN_DONATION_SOL = 0.001
 export const BPS_DENOM = 10_000
+export const DEFAULT_FEE_BPS = 250 // 2.5%
+export const MAX_FEE_BPS = 1_000 // 10.0% hard on-chain cap
 
 export const MS_IDLE = 0
 export const MS_IN_REVIEW = 1
@@ -44,6 +46,10 @@ export const categoryOf = (id: number) => CATEGORIES[id] ?? CATEGORIES[0]
 // ---------------------------------------------------------------------------
 // PDAs
 // ---------------------------------------------------------------------------
+export function treasuryPda() {
+  return PublicKey.findProgramAddressSync([Buffer.from('treasury')], PROGRAM_ID)[0]
+}
+
 export function campaignPda(creator: PublicKey, id: BN) {
   return PublicKey.findProgramAddressSync(
     [Buffer.from('campaign'), creator.toBuffer(), id.toArrayLike(Buffer, 'le', 8)],
@@ -60,6 +66,18 @@ export function contributionPda(campaign: PublicKey, donor: PublicKey) {
 // ---------------------------------------------------------------------------
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type RawAccount = any
+
+export type Treasury = {
+  address: PublicKey
+  key: string
+  admin: PublicKey
+  feeBps: number
+  totalCollected: number
+  totalWithdrawn: number
+  availableFees: number
+  payoutsCount: number
+  paused: boolean
+}
 
 export type Campaign = {
   address: PublicKey
@@ -107,6 +125,20 @@ export type Contribution = {
 }
 
 const num = (v: BN | number | undefined) => (v == null ? 0 : typeof v === 'number' ? v : v.toNumber())
+
+export function toTreasury(address: PublicKey, a: RawAccount): Treasury {
+  return {
+    address,
+    key: address.toBase58(),
+    admin: a.admin,
+    feeBps: a.feeBps ?? DEFAULT_FEE_BPS,
+    totalCollected: num(a.totalCollected),
+    totalWithdrawn: num(a.totalWithdrawn),
+    availableFees: num(a.availableFees),
+    payoutsCount: a.payoutsCount ?? 0,
+    paused: !!a.paused,
+  }
+}
 
 export function toCampaign(address: PublicKey, a: RawAccount): Campaign {
   return {
@@ -158,7 +190,7 @@ export function toContribution(address: PublicKey, a: RawAccount): Contribution 
 }
 
 // ---------------------------------------------------------------------------
-// Lifecycle & Anti-Scam Milestone Rules (exact mirror of programs/spark/src/lib.rs)
+// Lifecycle, Protocol Fee & Anti-Scam Milestone Rules (mirror programs/spark/src/lib.rs)
 // ---------------------------------------------------------------------------
 export type Status = 'live' | 'funded' | 'successful' | 'completed' | 'failed' | 'cancelled' | 'frozen'
 
@@ -214,6 +246,12 @@ export function withdrawable(c: Campaign, now = nowSec()): number {
   const cumBps = cumulativeBpsAt(c, c.currentMilestone)
   const unlocked = Math.floor((c.raised * cumBps) / BPS_DENOM)
   return Math.max(0, unlocked - c.withdrawn)
+}
+
+export function feeBreakdown(grossLamports: number, treasury: Treasury | null) {
+  const feeBps = !treasury || treasury.paused ? 0 : treasury.feeBps
+  const fee = Math.floor((grossLamports * feeBps) / BPS_DENOM)
+  return { fee, net: Math.max(0, grossLamports - fee), feeBps, feePct: feeBps / 100 }
 }
 
 export function canSubmitProof(c: Campaign): boolean {

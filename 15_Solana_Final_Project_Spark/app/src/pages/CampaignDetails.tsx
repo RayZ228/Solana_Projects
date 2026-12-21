@@ -38,6 +38,7 @@ import {
   coverFor,
   estimatedRefund,
   explorerUrl,
+  feeBreakdown,
   fmtSol,
   isActive,
   isMilestoneUnlocked,
@@ -61,7 +62,7 @@ export default function CampaignDetails() {
   const { t, lang } = useI18n()
   const toast = useToast()
   const { publicKey } = useWallet()
-  const { campaigns, contributions, loading } = useSpark()
+  const { campaigns, contributions, treasury, loading } = useSpark()
   const { donate, withdraw, submitMilestoneProof, voteMilestone, freezeCampaign, cancel, close, postUpdate, refund } =
     useSparkActions()
   const now = useNow(1000)
@@ -136,6 +137,7 @@ export default function CampaignDetails() {
   const remaining = Math.max(0, campaign.deadline - now)
   const cd = splitDuration(remaining)
   const availWithdraw = withdrawable(campaign, now)
+  const feeInfo = feeBreakdown(availWithdraw, treasury)
   const milestoneUnlocked = isMilestoneUnlocked(campaign, now)
   const needsProof = canSubmitProof(campaign)
   const canVote = canVoteMilestone(campaign, myContribution)
@@ -864,14 +866,25 @@ export default function CampaignDetails() {
                 <div className="creator-panel__title">{t('campaign.creatorPanel')}</div>
 
                 {campaign.currentMilestone < 3 && !campaign.cancelled && !campaign.frozen && (
-                  <button
-                    type="button"
-                    onClick={handleWithdraw}
-                    disabled={busy || availWithdraw <= 0}
-                    className="btn btn--success btn--block"
-                  >
-                    {t('ms.withdrawBtn', { n: campaign.currentMilestone + 1, amount: fmtSol(availWithdraw) })}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleWithdraw}
+                      disabled={busy || availWithdraw <= 0}
+                      className="btn btn--success btn--block"
+                    >
+                      {t('ms.withdrawBtn', { n: campaign.currentMilestone + 1, amount: fmtSol(availWithdraw) })}
+                    </button>
+                    {availWithdraw > 0 && feeInfo.fee > 0 && (
+                      <div className="hint" style={{ textAlign: 'center' }}>
+                        {t('ms.feePreview', {
+                          net: fmtSol(feeInfo.net, 4),
+                          pct: feeInfo.feePct,
+                          fee: fmtSol(feeInfo.fee, 4),
+                        })}
+                      </div>
+                    )}
+                  </>
                 )}
 
                 {needsProof && (

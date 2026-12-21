@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertCircle, CheckCircle2, RefreshCw, Search, ShieldCheck, Sparkles, Zap } from 'lucide-react'
+import { AlertCircle, Calculator, CheckCircle2, Coins, RefreshCw, Search, ShieldAlert, ShieldCheck, Sparkles, Unlock, Zap } from 'lucide-react'
 import { useSpark } from '../state/spark'
 import { useI18n, type TKey } from '../lib/i18n'
 import { CATEGORIES, fmtSol, progressOf, statusOf } from '../lib/spark'
@@ -126,6 +126,49 @@ export default function Explore() {
                 <div className="stat__value gradient-text">{stats.rate}%</div>
                 <div className="stat__label">{t('stats.success')}</div>
               </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="section" style={{ paddingTop: 28, paddingBottom: 28 }}>
+          <div className="section__head" style={{ marginBottom: 24 }}>
+            <div>
+              <div className="kicker">{t('how.kicker')}</div>
+              <h2 className="section__title">{t('how.title')}</h2>
+            </div>
+          </div>
+          <div className="steps">
+            <div className="card step">
+              <div className="step__num">01</div>
+              <div className="step__icon">
+                <Calculator size={22} />
+              </div>
+              <h3>{t('how.s1t')}</h3>
+              <p>{t('how.s1d')}</p>
+            </div>
+            <div className="card step">
+              <div className="step__num">02</div>
+              <div className="step__icon">
+                <Coins size={22} />
+              </div>
+              <h3>{t('how.s2t')}</h3>
+              <p>{t('how.s2d')}</p>
+            </div>
+            <div className="card step step--ok">
+              <div className="step__num">03</div>
+              <div className="step__icon">
+                <Unlock size={22} />
+              </div>
+              <h3>{t('how.s3t')}</h3>
+              <p>{t('how.s3d')}</p>
+            </div>
+            <div className="card step step--refund">
+              <div className="step__num">04</div>
+              <div className="step__icon">
+                <ShieldAlert size={22} />
+              </div>
+              <h3>{t('how.s4t')}</h3>
+              <p>{t('how.s4d')}</p>
             </div>
           </div>
         </section>

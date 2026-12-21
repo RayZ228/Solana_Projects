@@ -1,4 +1,4 @@
-//! Spark — anti-scam milestone crowdfunding on Solana.
+//! Spark — anti-scam milestone crowdfunding on Solana with on-chain Protocol Treasury.
 //!
 //! Flow:
 //!   1. A founder launches a campaign (PDA) with a funding goal, category, and deadline.
@@ -6,6 +6,8 @@
 //!      and a verification window based on category startup cost, goal size, and duration.
 //!   2. Backers donate SOL into the campaign PDA escrow.
 //!   3. Goal reached -> the founder can immediately withdraw ONLY Tranche 1 (Start, 18–35%).
+//!      A success-only protocol fee (default 2.5%, hard-capped at 10%) is routed atomically
+//!      into the global Treasury PDA (`seeds = [b"treasury"]`). Failed or frozen refunds pay 0% fee.
 //!   4. To unlock Tranche 2 (MVP) and Tranche 3 (Final), the founder must publish Proof of Work
 //!      (`submit_milestone_proof`). Backers vote stake-weighted (`vote_milestone`):
 //!      - >50% SOL approves -> tranche unlocks instantly.
@@ -13,7 +15,8 @@
 //!      - >50% SOL flags scam (veto) OR founder abandons past milestone_deadline ->
 //!        campaign freezes (`frozen = true`) and backers reclaim a proportional refund
 //!        of all remaining SOL in escrow (`refund`).
-//!   5. Goal missed or cancelled -> every backer reclaims 100% of their SOL (+ receipt rent).
+//!   5. Treasury Admin can update protocol fee (0–10%), toggle fee pause, transfer admin rights,
+//!      and withdraw/distribute collected SOL fees to any single or multiple recipient wallets.
 use anchor_lang::prelude::*;
 use anchor_lang::system_program;
 
@@ -38,6 +41,10 @@ pub const MIN_DURATION: i64 = 60;
 pub const MAX_DURATION: i64 = 90 * 24 * 60 * 60;
 /// Basis points denominator (100.00%)
 pub const BPS_DENOM: u16 = 10_000;
+/// Hard on-chain protocol fee cap: 10.00% (1000 bps) so admin cannot rug founders.
+pub const MAX_FEE_BPS: u16 = 1_000;
+/// Default success-only protocol fee: 2.50% (250 bps).
+pub const DEFAULT_FEE_BPS: u16 = 250;
 
 /// Milestone states
 pub const MS_IDLE: u8 = 0;
@@ -96,9 +103,145 @@ pub fn analyze_tranches(category: u8, goal: u64, duration: i64) -> (u16, u16, u1
     (t1, t2, t3, review_window)
 }
 
+/// Computes `(protocol_fee, creator_payout)` from gross tranche withdrawal.
+pub fn compute_protocol_fee(gross_amount: u64, fee_bps: u16, paused: bool) -> Result<(u64, u64)> {
+    if paused || fee_bps == 0 {
+        return Ok((0, gross_amount));
+    }
+    let fee = ((gross_amount as u128)
+        .checked_mul(fee_bps as u128)
+        .ok_or(SparkError::Overflow)?
+        / (BPS_DENOM as u128)) as u64;
+    let creator_payout = gross_amount
+        .checked_sub(fee)
+        .ok_or(SparkError::Overflow)?;
+    Ok((fee, creator_payout))
+}
+
+/// Computes exact backer refund payout:
+///   - `withdrawn == 0` -> 100% full refund
+///   - `withdrawn > 0` (frozen after partial tranche) -> proportional share of remaining escrow
+pub fn compute_refund_payout(
+    contrib_amount: u64,
+    raised: u64,
+    withdrawn: u64,
+    already_refunded: u64,
+) -> Result<u64> {
+    if withdrawn == 0 {
+        return Ok(contrib_amount);
+    }
+    let remaining_pool = raised.saturating_sub(withdrawn);
+    let vault_left = remaining_pool.saturating_sub(already_refunded);
+    let share = ((contrib_amount as u128)
+        .checked_mul(remaining_pool as u128)
+        .ok_or(SparkError::Overflow)?
+        / (raised.max(1) as u128)) as u64;
+    Ok(share.min(vault_left))
+}
+
 #[program]
 pub mod spark {
     use super::*;
+
+    // -----------------------------------------------------------------------
+    // Platform Treasury & Admin Governance
+    // -----------------------------------------------------------------------
+
+    /// Initializes the singleton protocol Treasury PDA (`seeds = [b"treasury"]`).
+    pub fn init_treasury(ctx: Context<InitTreasury>, fee_bps: u16) -> Result<()> {
+        require!(fee_bps <= MAX_FEE_BPS, SparkError::FeeTooHigh);
+        let treasury = &mut ctx.accounts.treasury;
+        treasury.admin = ctx.accounts.admin.key();
+        treasury.fee_bps = fee_bps;
+        treasury.total_collected = 0;
+        treasury.total_withdrawn = 0;
+        treasury.available_fees = 0;
+        treasury.payouts_count = 0;
+        treasury.paused = false;
+        treasury.bump = ctx.bumps.treasury;
+
+        emit!(TreasuryUpdated {
+            treasury: treasury.key(),
+            admin: treasury.admin,
+            fee_bps,
+            paused: false,
+            timestamp: Clock::get()?.unix_timestamp,
+        });
+        Ok(())
+    }
+
+    /// Admin updates protocol fee percentage (0..=1000 bps / 0%..10%) or pauses fee collection.
+    pub fn update_treasury(ctx: Context<AdminOnly>, fee_bps: u16, paused: bool) -> Result<()> {
+        require!(fee_bps <= MAX_FEE_BPS, SparkError::FeeTooHigh);
+        let treasury = &mut ctx.accounts.treasury;
+        treasury.fee_bps = fee_bps;
+        treasury.paused = paused;
+
+        emit!(TreasuryUpdated {
+            treasury: treasury.key(),
+            admin: treasury.admin,
+            fee_bps,
+            paused,
+            timestamp: Clock::get()?.unix_timestamp,
+        });
+        Ok(())
+    }
+
+    /// Admin withdraws collected protocol fees from Treasury PDA to any recipient wallet.
+    /// Multiple `withdraw_fees` instructions can be batched into 1 atomic transaction to split
+    /// payouts across multiple wallets (Ops / Marketing / Reserve / Founders).
+    pub fn withdraw_fees(ctx: Context<WithdrawFees>, amount: u64) -> Result<()> {
+        require!(amount > 0, SparkError::NothingToWithdraw);
+        let treasury = &mut ctx.accounts.treasury;
+        require!(
+            amount <= treasury.available_fees,
+            SparkError::InsufficientTreasuryFees
+        );
+
+        treasury.available_fees = treasury
+            .available_fees
+            .checked_sub(amount)
+            .ok_or(SparkError::Overflow)?;
+        treasury.total_withdrawn = treasury
+            .total_withdrawn
+            .checked_add(amount)
+            .ok_or(SparkError::Overflow)?;
+
+        move_lamports(
+            &treasury.to_account_info(),
+            &ctx.accounts.recipient.to_account_info(),
+            amount,
+        )?;
+
+        emit!(FeeWithdrawn {
+            treasury: treasury.key(),
+            admin: ctx.accounts.admin.key(),
+            recipient: ctx.accounts.recipient.key(),
+            amount,
+            timestamp: Clock::get()?.unix_timestamp,
+        });
+        Ok(())
+    }
+
+    /// Admin transfers Treasury governance authority to a new admin wallet.
+    pub fn transfer_admin(ctx: Context<AdminOnly>, new_admin: Pubkey) -> Result<()> {
+        require!(new_admin != Pubkey::default(), SparkError::InvalidAdmin);
+        let treasury = &mut ctx.accounts.treasury;
+        let previous_admin = treasury.admin;
+        treasury.admin = new_admin;
+
+        emit!(AdminTransferred {
+            treasury: treasury.key(),
+            previous_admin,
+            new_admin,
+            timestamp: Clock::get()?.unix_timestamp,
+        });
+        Ok(())
+    }
+
+    // -----------------------------------------------------------------------
+    // Crowdfunding & Anti-Scam Milestone Escrow
+    // -----------------------------------------------------------------------
 
     pub fn create_campaign(
         ctx: Context<CreateCampaign>,
@@ -189,7 +332,7 @@ pub mod spark {
         );
         require!(now < ctx.accounts.campaign.deadline, SparkError::CampaignEnded);
 
-        // Move SOL from the backer into the campaign PDA (the escrow).
+        // Move SOL from the backer into the campaign PDA (the escrow) via CPI.
         system_program::transfer(
             CpiContext::new(
                 ctx.accounts.system_program.to_account_info(),
@@ -247,13 +390,16 @@ pub mod spark {
         Ok(())
     }
 
-    /// Withdraws the currently unlocked milestone tranche:
+    /// Withdraws the currently unlocked milestone tranche and routes the success-only
+    /// protocol fee into the global Treasury PDA:
     ///   - Milestone 0 (Start tranche, 18-35%): unlocks immediately once `raised >= goal`.
     ///   - Milestone 1 (MVP) & Milestone 2 (Final): require Proof of Work submitted and either
     ///     >50% stake-weighted approval OR review window elapsed without >50% scam veto.
-    pub fn withdraw(ctx: Context<CreatorOnly>) -> Result<()> {
+    pub fn withdraw(ctx: Context<Withdraw>) -> Result<()> {
         let now = Clock::get()?.unix_timestamp;
         let campaign = &mut ctx.accounts.campaign;
+        let treasury = &mut ctx.accounts.treasury;
+
         require!(!campaign.cancelled, SparkError::CampaignCancelled);
         require!(!campaign.frozen, SparkError::CampaignFrozen);
         require!(campaign.raised >= campaign.goal, SparkError::GoalNotReached);
@@ -282,14 +428,17 @@ pub mod spark {
             .ok_or(SparkError::Overflow)?
             / (BPS_DENOM as u128)) as u64;
 
-        let amount = unlocked
+        let gross_amount = unlocked
             .checked_sub(campaign.withdrawn)
             .ok_or(SparkError::Overflow)?;
-        require!(amount > 0, SparkError::NothingToWithdraw);
+        require!(gross_amount > 0, SparkError::NothingToWithdraw);
+
+        let (fee_amount, creator_payout) =
+            compute_protocol_fee(gross_amount, treasury.fee_bps, treasury.paused)?;
 
         campaign.withdrawn = campaign
             .withdrawn
-            .checked_add(amount)
+            .checked_add(gross_amount)
             .ok_or(SparkError::Overflow)?;
         campaign.current_milestone = milestone + 1;
         campaign.milestone_state = MS_IDLE;
@@ -307,17 +456,51 @@ pub mod spark {
             campaign.milestone_deadline = 0;
         }
 
-        move_lamports(
-            &campaign.to_account_info(),
-            &ctx.accounts.creator.to_account_info(),
-            amount,
-        )?;
+        if creator_payout > 0 {
+            move_lamports(
+                &campaign.to_account_info(),
+                &ctx.accounts.creator.to_account_info(),
+                creator_payout,
+            )?;
+        }
+
+        if fee_amount > 0 {
+            move_lamports(
+                &campaign.to_account_info(),
+                &treasury.to_account_info(),
+                fee_amount,
+            )?;
+            treasury.total_collected = treasury
+                .total_collected
+                .checked_add(fee_amount)
+                .ok_or(SparkError::Overflow)?;
+            treasury.available_fees = treasury
+                .available_fees
+                .checked_add(fee_amount)
+                .ok_or(SparkError::Overflow)?;
+            treasury.payouts_count = treasury
+                .payouts_count
+                .checked_add(1)
+                .ok_or(SparkError::Overflow)?;
+
+            emit!(FeeCollected {
+                campaign: campaign.key(),
+                treasury: treasury.key(),
+                milestone,
+                gross_amount,
+                fee_amount,
+                creator_payout,
+                fee_bps: treasury.fee_bps,
+                timestamp: now,
+            });
+        }
 
         emit!(FundsWithdrawn {
             campaign: campaign.key(),
             creator: campaign.creator,
             milestone,
-            amount,
+            amount: creator_payout,
+            fee: fee_amount,
             timestamp: now,
         });
         Ok(())
@@ -502,7 +685,7 @@ pub mod spark {
         Ok(())
     }
 
-    /// Backer refund:
+    /// Backer refund (0% protocol fee):
     ///   - Goal missed or cancelled (`withdrawn == 0`): 100% full refund + receipt rent.
     ///   - Frozen by anti-scam veto / abandonment (`withdrawn > 0`): proportional share of
     ///     all remaining unspent SOL in escrow + receipt rent.
@@ -511,18 +694,12 @@ pub mod spark {
         let campaign = &mut ctx.accounts.campaign;
         require!(campaign.is_refundable(now), SparkError::RefundNotAvailable);
 
-        let contrib_amount = ctx.accounts.contribution.amount;
-        let payout = if campaign.withdrawn == 0 {
-            contrib_amount
-        } else {
-            let remaining_pool = campaign.raised.saturating_sub(campaign.withdrawn);
-            let vault_left = remaining_pool.saturating_sub(campaign.refunded);
-            let share = ((contrib_amount as u128)
-                .checked_mul(remaining_pool as u128)
-                .ok_or(SparkError::Overflow)?
-                / (campaign.raised.max(1) as u128)) as u64;
-            share.min(vault_left)
-        };
+        let payout = compute_refund_payout(
+            ctx.accounts.contribution.amount,
+            campaign.raised,
+            campaign.withdrawn,
+            campaign.refunded,
+        )?;
 
         campaign.refunded = campaign
             .refunded
@@ -572,7 +749,7 @@ pub mod spark {
     }
 }
 
-/// Moves lamports out of a program-owned account.
+/// Moves lamports out of a program-owned PDA account while preserving rent-exemption.
 fn move_lamports(from: &AccountInfo, to: &AccountInfo, amount: u64) -> Result<()> {
     let from_balance = from.lamports();
     let new_from = from_balance
@@ -592,6 +769,48 @@ fn move_lamports(from: &AccountInfo, to: &AccountInfo, amount: u64) -> Result<()
 // ---------------------------------------------------------------------------
 // Accounts
 // ---------------------------------------------------------------------------
+
+#[derive(Accounts)]
+pub struct InitTreasury<'info> {
+    #[account(
+        init,
+        payer = admin,
+        space = 8 + Treasury::INIT_SPACE,
+        seeds = [b"treasury"],
+        bump
+    )]
+    pub treasury: Account<'info, Treasury>,
+    #[account(mut)]
+    pub admin: Signer<'info>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct AdminOnly<'info> {
+    #[account(
+        mut,
+        seeds = [b"treasury"],
+        bump = treasury.bump,
+        has_one = admin @ SparkError::Unauthorized
+    )]
+    pub treasury: Account<'info, Treasury>,
+    pub admin: Signer<'info>,
+}
+
+#[derive(Accounts)]
+pub struct WithdrawFees<'info> {
+    #[account(
+        mut,
+        seeds = [b"treasury"],
+        bump = treasury.bump,
+        has_one = admin @ SparkError::Unauthorized
+    )]
+    pub treasury: Account<'info, Treasury>,
+    pub admin: Signer<'info>,
+    /// CHECK: Arbitrary recipient wallet chosen by the authenticated Treasury admin.
+    #[account(mut)]
+    pub recipient: UncheckedAccount<'info>,
+}
 
 #[derive(Accounts)]
 #[instruction(id: u64)]
@@ -628,6 +847,25 @@ pub struct Donate<'info> {
     #[account(mut)]
     pub donor: Signer<'info>,
     pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct Withdraw<'info> {
+    #[account(
+        mut,
+        seeds = [b"campaign", campaign.creator.as_ref(), &campaign.id.to_le_bytes()],
+        bump = campaign.bump,
+        has_one = creator @ SparkError::Unauthorized
+    )]
+    pub campaign: Account<'info, Campaign>,
+    #[account(
+        mut,
+        seeds = [b"treasury"],
+        bump = treasury.bump
+    )]
+    pub treasury: Account<'info, Treasury>,
+    #[account(mut)]
+    pub creator: Signer<'info>,
 }
 
 #[derive(Accounts)]
@@ -702,6 +940,21 @@ pub struct CloseCampaign<'info> {
 // State
 // ---------------------------------------------------------------------------
 
+/// Singleton Protocol Treasury PDA (`seeds = [b"treasury"]`).
+/// Accumulates success-only milestone fees and lets the Admin distribute SOL to any wallets.
+#[account]
+#[derive(InitSpace)]
+pub struct Treasury {
+    pub admin: Pubkey,
+    pub fee_bps: u16,
+    pub total_collected: u64,
+    pub total_withdrawn: u64,
+    pub available_fees: u64,
+    pub payouts_count: u32,
+    pub paused: bool,
+    pub bump: u8,
+}
+
 #[account]
 #[derive(InitSpace)]
 pub struct Campaign {
@@ -767,6 +1020,44 @@ pub struct Contribution {
 // ---------------------------------------------------------------------------
 
 #[event]
+pub struct TreasuryUpdated {
+    pub treasury: Pubkey,
+    pub admin: Pubkey,
+    pub fee_bps: u16,
+    pub paused: bool,
+    pub timestamp: i64,
+}
+
+#[event]
+pub struct FeeCollected {
+    pub campaign: Pubkey,
+    pub treasury: Pubkey,
+    pub milestone: u8,
+    pub gross_amount: u64,
+    pub fee_amount: u64,
+    pub creator_payout: u64,
+    pub fee_bps: u16,
+    pub timestamp: i64,
+}
+
+#[event]
+pub struct FeeWithdrawn {
+    pub treasury: Pubkey,
+    pub admin: Pubkey,
+    pub recipient: Pubkey,
+    pub amount: u64,
+    pub timestamp: i64,
+}
+
+#[event]
+pub struct AdminTransferred {
+    pub treasury: Pubkey,
+    pub previous_admin: Pubkey,
+    pub new_admin: Pubkey,
+    pub timestamp: i64,
+}
+
+#[event]
 pub struct CampaignCreated {
     pub campaign: Pubkey,
     pub creator: Pubkey,
@@ -794,6 +1085,7 @@ pub struct FundsWithdrawn {
     pub creator: Pubkey,
     pub milestone: u8,
     pub amount: u64,
+    pub fee: u64,
     pub timestamp: i64,
 }
 
@@ -908,10 +1200,90 @@ pub enum SparkError {
     CannotClose,
     #[msg("Update must be 1-500 bytes")]
     InvalidUpdate,
-    #[msg("Only the campaign owner can do this")]
+    #[msg("Only the authorized owner/admin can do this")]
     Unauthorized,
     #[msg("Vault has insufficient funds")]
     InsufficientVaultFunds,
     #[msg("Arithmetic overflow")]
     Overflow,
+    #[msg("Protocol fee cannot exceed 10% (1000 bps)")]
+    FeeTooHigh,
+    #[msg("Insufficient available fees in Treasury")]
+    InsufficientTreasuryFees,
+    #[msg("New admin address cannot be default pubkey")]
+    InvalidAdmin,
+}
+
+// ---------------------------------------------------------------------------
+// Unit Tests (Mathematical Analyzer, Protocol Fee & Proportional Refund Math)
+// ---------------------------------------------------------------------------
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_analyzer_invariants_across_all_categories_and_goals() {
+        let goals = [
+            10_000_000u64,       // 0.01 SOL
+            1_000_000_000,       // 1 SOL
+            10_000_000_000,      // 10 SOL
+            50_000_000_000,      // 50 SOL
+            250_000_000_000,     // 250 SOL
+        ];
+        let durations = [300i64, 3600, 86_400, 7 * 86_400, 30 * 86_400];
+
+        for cat in 0..=MAX_CATEGORY {
+            for &g in &goals {
+                for &d in &durations {
+                    let (t1, t2, t3, review) = analyze_tranches(cat, g, d);
+                    assert_eq!(t1 + t2 + t3, BPS_DENOM, "tranches must sum to 100%");
+                    assert!((1800..=3500).contains(&t1), "start tranche out of safe corridor: {t1}");
+                    assert!(t2 == 3500 || t2 == 4000);
+                    assert!(t3 >= 2500);
+                    assert!(review == 120 || review == 300 || review == 600);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_larger_goals_reduce_start_tranche() {
+        let (small_t1, _, _, _) = analyze_tranches(0, 500_000_000, 7 * 86_400);
+        let (large_t1, _, _, _) = analyze_tranches(0, 100_000_000_000, 7 * 86_400);
+        assert!(large_t1 < small_t1, "larger goals must cap start tranche tighter");
+    }
+
+    #[test]
+    fn test_protocol_fee_math_and_pause() {
+        // Default 2.5% on 1 SOL = 0.025 SOL fee, 0.975 SOL creator payout
+        let (fee, payout) = compute_protocol_fee(1_000_000_000, DEFAULT_FEE_BPS, false).unwrap();
+        assert_eq!(fee, 25_000_000);
+        assert_eq!(payout, 975_000_000);
+        assert_eq!(fee + payout, 1_000_000_000);
+
+        // Max 10% cap
+        let (max_fee, max_payout) = compute_protocol_fee(1_000_000_000, MAX_FEE_BPS, false).unwrap();
+        assert_eq!(max_fee, 100_000_000);
+        assert_eq!(max_payout, 900_000_000);
+
+        // Paused treasury collects 0% fee
+        let (paused_fee, paused_payout) = compute_protocol_fee(1_000_000_000, DEFAULT_FEE_BPS, true).unwrap();
+        assert_eq!(paused_fee, 0);
+        assert_eq!(paused_payout, 1_000_000_000);
+    }
+
+    #[test]
+    fn test_proportional_antiscam_refund_math() {
+        // Full 100% refund when nothing withdrawn
+        let full = compute_refund_payout(600_000_000, 1_000_000_000, 0, 0).unwrap();
+        assert_eq!(full, 600_000_000);
+
+        // Frozen after 20% Tranche 1 withdrawn: 80% remains -> 60% backer gets 0.48 SOL, 40% backer gets 0.32 SOL
+        let r1 = compute_refund_payout(600_000_000, 1_000_000_000, 200_000_000, 0).unwrap();
+        let r2 = compute_refund_payout(400_000_000, 1_000_000_000, 200_000_000, r1).unwrap();
+        assert_eq!(r1, 480_000_000);
+        assert_eq!(r2, 320_000_000);
+        assert_eq!(r1 + r2, 800_000_000);
+    }
 }

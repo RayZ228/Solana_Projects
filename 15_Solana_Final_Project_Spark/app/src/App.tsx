@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Route, Routes } from 'react-router-dom'
+import { useConnection, useWallet } from '@solana/wallet-adapter-react'
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui'
-import { AlertTriangle, ExternalLink, Flame, Menu, X } from 'lucide-react'
+import { AlertTriangle, ExternalLink, Flame, Landmark, Menu, Wallet, X } from 'lucide-react'
 
 import { useI18n } from './lib/i18n'
-import { PROGRAM_ID, explorerUrl, shortAddr } from './lib/spark'
+import { PROGRAM_ID, explorerUrl, fmtSol, shortAddr } from './lib/spark'
 import { useSpark } from './state/spark'
 import Explore from './pages/Explore'
 import CreateCampaign from './pages/CreateCampaign'
 import CampaignDetails from './pages/CampaignDetails'
 import Dashboard from './pages/Dashboard'
+import Admin from './pages/Admin'
 
 function NotFound() {
   const { t } = useI18n()
@@ -33,9 +35,14 @@ function NotFound() {
 
 function Layout({ children }: { children: React.ReactNode }) {
   const { t, lang, setLang } = useI18n()
-  const { programDeployed } = useSpark()
+  const { connection } = useConnection()
+  const { publicKey } = useWallet()
+  const { programDeployed, treasury, version } = useSpark()
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const [balanceLamports, setBalanceLamports] = useState<number | null>(null)
+
+  const isAdmin = !!(publicKey && treasury && treasury.admin.equals(publicKey))
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12)
@@ -43,6 +50,21 @@ function Layout({ children }: { children: React.ReactNode }) {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+
+  useEffect(() => {
+    if (!publicKey) {
+      setBalanceLamports(null)
+      return
+    }
+    let cancelled = false
+    connection
+      .getBalance(publicKey, 'confirmed')
+      .then((b) => !cancelled && setBalanceLamports(b))
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [connection, publicKey, version])
 
   return (
     <div className="layout">
@@ -70,6 +92,11 @@ function Layout({ children }: { children: React.ReactNode }) {
             <NavLink to="/dashboard" className="nav__link" onClick={() => setMenuOpen(false)}>
               {t('nav.dashboard')}
             </NavLink>
+            <NavLink to="/admin" className="nav__link" onClick={() => setMenuOpen(false)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <Landmark size={14} />
+              {t('nav.admin')}
+              {isAdmin && <span className="dot" style={{ color: 'var(--mint)' }} />}
+            </NavLink>
           </div>
 
           <div className="nav__right">
@@ -77,6 +104,18 @@ function Layout({ children }: { children: React.ReactNode }) {
               <span className="dot" />
               {t('wallet.network')}
             </span>
+            {publicKey && balanceLamports !== null && (
+              <a
+                href="https://faucet.solana.com"
+                target="_blank"
+                rel="noreferrer"
+                className="wallet-bal mono"
+                title={t('wallet.faucet')}
+              >
+                <Wallet size={13} />
+                {fmtSol(balanceLamports, 3)} SOL
+              </a>
+            )}
             <div className="lang-toggle">
               <button type="button" className={lang === 'en' ? 'active' : ''} onClick={() => setLang('en')}>
                 EN
@@ -136,6 +175,7 @@ function App() {
         <Route path="/" element={<Explore />} />
         <Route path="/create" element={<CreateCampaign />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/admin" element={<Admin />} />
         <Route path="/campaign/:id" element={<CampaignDetails />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

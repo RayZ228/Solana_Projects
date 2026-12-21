@@ -2387,3 +2387,73 @@ main {
   border-radius: 8px;
   width: fit-content;
 }
+
+/* ---------- Wallet Balance Pill & Treasury Admin Panel ---------- */
+.wallet-bal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+  transition: border-color 0.2s, background 0.2s;
+}
+.wallet-bal:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-3);
+}
+.admin-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 0.75fr;
+  gap: 24px;
+  align-items: start;
+}
+.split-row {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.split-row__top {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.audit-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.audit-row a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.audit-row a:hover {
+  color: var(--violet);
+}
+@media (max-width: 960px) {
+  .admin-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .wallet-bal {
+    display: none;
+  }
+}

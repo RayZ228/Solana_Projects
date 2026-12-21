@@ -2,7 +2,19 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AnchorError, AnchorProvider, EventParser, Program, type Wallet } from '@coral-xyz/anchor'
 import { useAnchorWallet, useConnection } from '@solana/wallet-adapter-react'
 import { Keypair, PublicKey, type Connection, type Transaction, type VersionedTransaction } from '@solana/web3.js'
-import { IDL, PROGRAM_ID, explorerUrl, toCampaign, toContribution, type Campaign, type Contribution, type RawAccount } from '../lib/spark'
+import {
+  IDL,
+  PROGRAM_ID,
+  explorerUrl,
+  toCampaign,
+  toContribution,
+  toTreasury,
+  treasuryPda,
+  type Campaign,
+  type Contribution,
+  type RawAccount,
+  type Treasury,
+} from '../lib/spark'
 import { hasKey, useI18n } from '../lib/i18n'
 import { useToast } from './toast'
 
@@ -22,6 +34,7 @@ type Ctx = {
   readProgram: Program
   connected: boolean
   programDeployed: boolean | null
+  treasury: Treasury | null
   campaigns: Campaign[]
   contributions: Contribution[]
   loading: boolean
@@ -57,6 +70,7 @@ export function SparkProvider({ children }: { children: ReactNode }) {
   }, [connection, anchorWallet, readProgram])
 
   const [programDeployed, setProgramDeployed] = useState<boolean | null>(null)
+  const [treasury, setTreasury] = useState<Treasury | null>(null)
   const [campaigns, setCampaigns] = useState<Campaign[]>([])
   const [contributions, setContributions] = useState<Contribution[]>([])
   const [loading, setLoading] = useState(true)
@@ -65,12 +79,23 @@ export function SparkProvider({ children }: { children: ReactNode }) {
 
   const deployedRef = useRef(false)
 
+  const fetchAllAccounts = useCallback(async () => {
+    const tAddr = treasuryPda()
+    const cs = await accounts(readProgram).campaign.all()
+    const ks = await accounts(readProgram).contribution.all()
+    const tRaw = await accounts(readProgram).treasury.fetchNullable(tAddr).catch(() => null)
+    setCampaigns(cs.map((x: { publicKey: PublicKey; account: RawAccount }) => toCampaign(x.publicKey, x.account)))
+    setContributions(ks.map((x: { publicKey: PublicKey; account: RawAccount }) => toContribution(x.publicKey, x.account)))
+    setTreasury(tRaw ? toTreasury(tAddr, tRaw) : null)
+  }, [readProgram])
+
   const refresh = useCallback(async () => {
     try {
       if (!deployedRef.current) {
         const info = await connection.getAccountInfo(PROGRAM_ID, 'confirmed')
         if (!info?.executable) {
           setProgramDeployed(false)
+          setTreasury(null)
           setCampaigns([])
           setContributions([])
           setError(null)
@@ -79,25 +104,15 @@ export function SparkProvider({ children }: { children: ReactNode }) {
         deployedRef.current = true
         setProgramDeployed(true)
       }
-      const cs = await accounts(readProgram).campaign.all()
-      const ks = await accounts(readProgram).contribution.all()
-      setCampaigns(cs.map((x: { publicKey: PublicKey; account: RawAccount }) => toCampaign(x.publicKey, x.account)))
-      setContributions(ks.map((x: { publicKey: PublicKey; account: RawAccount }) => toContribution(x.publicKey, x.account)))
+      await fetchAllAccounts()
       setError(null)
     } catch (e) {
       console.error(e)
       const msg = e instanceof Error ? e.message : String(e)
       if (/429|rate limit/i.test(msg)) {
-        // Gentle automatic retry once on public Devnet RPC rate-limit
         setTimeout(() => {
-          accounts(readProgram)
-            .campaign.all()
-            .then(async (cs: { publicKey: PublicKey; account: RawAccount }[]) => {
-              const ks = await accounts(readProgram).contribution.all()
-              setCampaigns(cs.map((x) => toCampaign(x.publicKey, x.account)))
-              setContributions(ks.map((x: { publicKey: PublicKey; account: RawAccount }) => toContribution(x.publicKey, x.account)))
-              setError(null)
-            })
+          fetchAllAccounts()
+            .then(() => setError(null))
             .catch(() => setError(msg))
         }, 2000)
       } else {
@@ -107,7 +122,7 @@ export function SparkProvider({ children }: { children: ReactNode }) {
       setLoading(false)
       setVersion((v) => v + 1)
     }
-  }, [connection, readProgram])
+  }, [connection, fetchAllAccounts])
 
   // Initial load + slow polling as a safety net (onLogs handles real-time updates).
   useEffect(() => {
@@ -142,6 +157,7 @@ export function SparkProvider({ children }: { children: ReactNode }) {
       readProgram,
       connected: !!anchorWallet,
       programDeployed,
+      treasury,
       campaigns,
       contributions,
       loading,
@@ -149,7 +165,7 @@ export function SparkProvider({ children }: { children: ReactNode }) {
       version,
       refresh,
     }),
-    [program, readProgram, anchorWallet, programDeployed, campaigns, contributions, loading, error, version, refresh],
+    [program, readProgram, anchorWallet, programDeployed, treasury, campaigns, contributions, loading, error, version, refresh],
   )
   return <SparkContext.Provider value={value}>{children}</SparkContext.Provider>
 }
@@ -212,7 +228,21 @@ export function useTx() {
 // ---------------------------------------------------------------------------
 // Activity feed — decoded from Anchor events in transaction logs
 // ---------------------------------------------------------------------------
-export type ActivityKind = 'donation' | 'withdraw' | 'refund' | 'created' | 'cancelled' | 'update' | 'proof' | 'vote' | 'frozen'
+export type ActivityKind =
+  | 'donation'
+  | 'withdraw'
+  | 'refund'
+  | 'created'
+  | 'cancelled'
+  | 'update'
+  | 'proof'
+  | 'vote'
+  | 'frozen'
+  | 'feeCollected'
+  | 'feeWithdrawn'
+  | 'treasuryUpdated'
+  | 'adminTransferred'
+
 export type Activity = {
   id: string
   kind: ActivityKind
@@ -220,7 +250,9 @@ export type Activity = {
   time: number
   campaign: string
   actor?: string
+  recipient?: string
   amount?: number
+  feeBps?: number
   message?: string
   proofUrl?: string
   milestone?: number
@@ -238,6 +270,10 @@ const KIND: Record<string, ActivityKind> = {
   milestoneproofsubmitted: 'proof',
   milestonevoted: 'vote',
   campaignfrozen: 'frozen',
+  feecollected: 'feeCollected',
+  feewithdrawn: 'feeWithdrawn',
+  treasuryupdated: 'treasuryUpdated',
+  admintransferred: 'adminTransferred',
 }
 
 async function fetchActivity(connection: Connection, program: Program, address: PublicKey, limit: number) {
@@ -270,8 +306,10 @@ async function fetchActivity(connection: Connection, program: Program, address: 
             signature: chunk[j].signature,
             time: bn('timestamp') ?? tx?.blockTime ?? 0,
             campaign: pk('campaign') ?? '',
-            actor: pk('donor') ?? pk('creator'),
-            amount: bn('amount') ?? bn('weight'),
+            actor: pk('donor') ?? pk('creator') ?? pk('admin') ?? pk('previous_admin') ?? pk('previousAdmin'),
+            recipient: pk('recipient') ?? pk('new_admin') ?? pk('newAdmin'),
+            amount: bn('fee_amount') ?? bn('feeAmount') ?? bn('amount') ?? bn('weight'),
+            feeBps: d.fee_bps != null ? Number(d.fee_bps) : d.feeBps != null ? Number(d.feeBps) : undefined,
             message: (d.message as string) || (d.content as string) || (d.summary as string) || undefined,
             proofUrl: (d.proofUrl as string) || (d.proof_url as string) || undefined,
             milestone: d.milestone != null ? Number(d.milestone) : undefined,

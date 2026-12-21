@@ -92,9 +92,9 @@ function Layout({ children }: { children: React.ReactNode }) {
             <NavLink to="/dashboard" className="nav__link" onClick={() => setMenuOpen(false)}>
               {t('nav.dashboard')}
             </NavLink>
-            <NavLink to="/admin" className="nav__link" onClick={() => setMenuOpen(false)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <Landmark size={14} />
-              {t('nav.admin')}
+            <NavLink to="/admin" className="nav__link" onClick={() => setMenuOpen(false)}>
+              <Landmark size={14} style={{ flexShrink: 0 }} />
+              <span>{t('nav.admin')}</span>
               {isAdmin && <span className="dot" style={{ color: 'var(--mint)' }} />}
             </NavLink>
           </div>

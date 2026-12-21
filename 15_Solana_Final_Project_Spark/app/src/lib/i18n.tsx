@@ -4,7 +4,7 @@ export type Lang = 'en' | 'ru'
 
 const en = {
   'nav.explore': 'Explore',
-  'nav.create': 'Start a campaign',
+  'nav.create': 'Create',
   'nav.dashboard': 'Dashboard',
   'nav.admin': 'Treasury',
   'nav.how': 'How it works',
@@ -376,9 +376,9 @@ export type TKey = keyof Dict
 
 const ru: Dict = {
   'nav.explore': 'Кампании',
-  'nav.create': 'Создать кампанию',
+  'nav.create': 'Создать',
   'nav.dashboard': 'Кабинет',
-  'nav.admin': 'Казна (Admin)',
+  'nav.admin': 'Казна',
   'nav.how': 'Как это работает',
 
   'wallet.connect': 'Подключить кошелёк',

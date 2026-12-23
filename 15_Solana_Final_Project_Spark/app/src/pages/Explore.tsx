@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertCircle, Calculator, CheckCircle2, Coins, RefreshCw, Search, ShieldAlert, ShieldCheck, Sparkles, Unlock, Zap } from 'lucide-react'
 import { useSpark } from '../state/spark'
 import { useI18n, type TKey } from '../lib/i18n'
 import { CATEGORIES, fmtSol, progressOf, statusOf } from '../lib/spark'
 import { useNow } from '../lib/time'
+import { useScrollReveal } from '../lib/useReveal'
 import { CampaignCard } from '../components/CampaignCard'
+import { useWorld } from '../components/SparkWorld'
 
 type StatusFilter = 'all' | 'live' | 'funded' | 'ended'
 type SortMode = 'trending' | 'newest' | 'ending' | 'most'
@@ -13,12 +15,38 @@ type SortMode = 'trending' | 'newest' | 'ending' | 'most'
 export default function Explore() {
   const { t } = useI18n()
   const { campaigns, contributions, loading, error, refresh } = useSpark()
+  const { setScene } = useWorld()
   const now = useNow(15_000)
 
   const [catFilter, setCatFilter] = useState(-1)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [sortMode, setSortMode] = useState<SortMode>('trending')
+
+  const heroRef = useRef<HTMLElement | null>(null)
+  const howRef = useRef<HTMLElement | null>(null)
+  const exploreRef = useRef<HTMLElement | null>(null)
+
+  useScrollReveal(campaigns.length)
+
+  // Morph the 3D living WebGL world smoothly as the visitor scrolls through Explore.
+  useEffect(() => {
+    const onScroll = () => {
+      const mid = window.innerHeight * 0.45
+      const expTop = exploreRef.current?.getBoundingClientRect().top ?? 9999
+      const howTop = howRef.current?.getBoundingClientRect().top ?? 9999
+      if (expTop < mid) {
+        setScene('live', 0.44)
+      } else if (howTop < mid) {
+        setScene('vault', 0.26)
+      } else {
+        setScene('start', 0)
+      }
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [setScene])
 
   const stats = useMemo(() => {
     const totalRaised = campaigns.reduce((sum, c) => sum + c.raised, 0)
@@ -58,16 +86,15 @@ export default function Explore() {
         const bEnd = statusOf(b, now) === 'live' || statusOf(b, now) === 'funded' ? b.deadline : Number.MAX_SAFE_INTEGER
         return aEnd - bEnd
       }
-      // trending: combine backers + progress + recency
       const score = (c: (typeof campaigns)[number]) => c.donorsCount * 10 + progressOf(c) * 20
       return score(b) - score(a) || b.createdAt - a.createdAt
     })
   }, [campaigns, catFilter, search, statusFilter, sortMode, now])
 
   return (
-    <div className="page">
+    <div className="page" style={{ paddingTop: 12 }}>
       <div className="container">
-        <section className="hero">
+        <section ref={heroRef} className="hero">
           <div className="hero__grid">
             <div>
               <div className="hero__badge">
@@ -82,7 +109,7 @@ export default function Explore() {
 
               <div className="hero__ctas">
                 <Link to="/create" className="btn btn--primary btn--lg">
-                  <Sparkles size={18} />
+                  <Sparkles size={17} />
                   {t('hero.ctaCreate')}
                 </Link>
                 <a href="#explore" className="btn btn--ghost btn--lg">
@@ -92,53 +119,63 @@ export default function Explore() {
 
               <div className="hero__points">
                 <span>
-                  <CheckCircle2 size={16} />
+                  <CheckCircle2 size={15} />
                   {t('hero.p1')}
                 </span>
                 <span>
-                  <Zap size={16} />
+                  <Zap size={15} />
                   {t('hero.p2')}
                 </span>
                 <span>
-                  <ShieldCheck size={16} />
+                  <ShieldCheck size={15} />
                   {t('hero.p3')}
                 </span>
               </div>
+
+              <dl className="hero__figs">
+                <div>
+                  <dt>
+                    {fmtSol(stats.totalRaised)}
+                    <small>SOL</small>
+                  </dt>
+                  <dd>{t('stats.raised')}</dd>
+                </div>
+                <div>
+                  <dt>{stats.count}</dt>
+                  <dd>{t('stats.campaigns')}</dd>
+                </div>
+                <div>
+                  <dt>{stats.uniqueBackers}</dt>
+                  <dd>{t('stats.backers')}</dd>
+                </div>
+                <div>
+                  <dt>{stats.rate}%</dt>
+                  <dd>{t('stats.success')}</dd>
+                </div>
+              </dl>
             </div>
 
-            <div className="stats" style={{ marginTop: 0, gridTemplateColumns: 'repeat(2, 1fr)' }}>
-              <div className="card stat">
-                <div className="stat__value gradient-text">
-                  {fmtSol(stats.totalRaised)}
-                  <small>SOL</small>
-                </div>
-                <div className="stat__label">{t('stats.raised')}</div>
-              </div>
-              <div className="card stat">
-                <div className="stat__value gradient-text">{stats.count}</div>
-                <div className="stat__label">{t('stats.campaigns')}</div>
-              </div>
-              <div className="card stat">
-                <div className="stat__value gradient-text">{stats.uniqueBackers}</div>
-                <div className="stat__label">{t('stats.backers')}</div>
-              </div>
-              <div className="card stat">
-                <div className="stat__value gradient-text">{stats.rate}%</div>
-                <div className="stat__label">{t('stats.success')}</div>
-              </div>
+            {/* Right half stays open so the ray-traced 3D Escrow Crystal glows cleanly */}
+            <div className="hero__stage-note">
+              <span className="dot" style={{ color: 'var(--mint)' }} />
+              <span>
+                seeds = <b>["campaign", creator, id]</b> · private key: none
+              </span>
             </div>
           </div>
         </section>
 
-        <section className="section" style={{ paddingTop: 28, paddingBottom: 28 }}>
-          <div className="section__head" style={{ marginBottom: 24 }}>
+        <section ref={howRef} className="section" style={{ paddingTop: 48, paddingBottom: 48 }}>
+          <div className="section__head" style={{ marginBottom: 28 }}>
             <div>
-              <div className="kicker">{t('how.kicker')}</div>
-              <h2 className="section__title">{t('how.title')}</h2>
+              <div className="kicker reveal">{t('how.kicker')}</div>
+              <h2 className="section__title reveal reveal--title" style={{ ['--d' as string]: '0.08s' }}>
+                {t('how.title')}
+              </h2>
             </div>
           </div>
           <div className="steps">
-            <div className="card step">
+            <div className="card step reveal" style={{ ['--d' as string]: '0.06s' }}>
               <div className="step__num">01</div>
               <div className="step__icon">
                 <Calculator size={22} />
@@ -146,7 +183,7 @@ export default function Explore() {
               <h3>{t('how.s1t')}</h3>
               <p>{t('how.s1d')}</p>
             </div>
-            <div className="card step">
+            <div className="card step reveal" style={{ ['--d' as string]: '0.14s' }}>
               <div className="step__num">02</div>
               <div className="step__icon">
                 <Coins size={22} />
@@ -154,7 +191,7 @@ export default function Explore() {
               <h3>{t('how.s2t')}</h3>
               <p>{t('how.s2d')}</p>
             </div>
-            <div className="card step step--ok">
+            <div className="card step step--ok reveal" style={{ ['--d' as string]: '0.22s' }}>
               <div className="step__num">03</div>
               <div className="step__icon">
                 <Unlock size={22} />
@@ -162,7 +199,7 @@ export default function Explore() {
               <h3>{t('how.s3t')}</h3>
               <p>{t('how.s3d')}</p>
             </div>
-            <div className="card step step--refund">
+            <div className="card step step--refund reveal" style={{ ['--d' as string]: '0.30s' }}>
               <div className="step__num">04</div>
               <div className="step__icon">
                 <ShieldAlert size={22} />
@@ -173,11 +210,13 @@ export default function Explore() {
           </div>
         </section>
 
-        <section id="explore" className="section">
+        <section ref={exploreRef} id="explore" className="section">
           <div className="section__head">
             <div>
-              <div className="kicker">{t('explore.kicker')}</div>
-              <h2 className="section__title">{t('explore.title')}</h2>
+              <div className="kicker reveal">{t('explore.kicker')}</div>
+              <h2 className="section__title reveal reveal--title" style={{ ['--d' as string]: '0.08s' }}>
+                {t('explore.title')}
+              </h2>
             </div>
 
             <div className="search">

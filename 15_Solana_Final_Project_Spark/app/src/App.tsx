@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, Route, Routes } from 'react-router-dom'
 import { useConnection, useWallet } from '@solana/wallet-adapter-react'
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui'
-import { AlertTriangle, ExternalLink, Flame, Landmark, Menu, Wallet, X } from 'lucide-react'
+import { AlertTriangle, ExternalLink, Landmark, Menu, Pause, Play, Wallet, X } from 'lucide-react'
 
 import { useI18n } from './lib/i18n'
 import { PROGRAM_ID, explorerUrl, fmtSol, shortAddr } from './lib/spark'
 import { useSpark } from './state/spark'
+import { SparkLogo } from './components/SparkLogo'
+import { useWorld } from './components/SparkWorld'
 import Explore from './pages/Explore'
 import CreateCampaign from './pages/CreateCampaign'
 import CampaignDetails from './pages/CampaignDetails'
@@ -38,6 +40,7 @@ function Layout({ children }: { children: React.ReactNode }) {
   const { connection } = useConnection()
   const { publicKey } = useWallet()
   const { programDeployed, treasury, version } = useSpark()
+  const { ready: worldReady, paused: worldPaused, togglePause } = useWorld()
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [balanceLamports, setBalanceLamports] = useState<number | null>(null)
@@ -68,17 +71,10 @@ function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="layout">
-      <div className="aurora">
-        <div className="aurora__blob aurora__blob--1"></div>
-        <div className="aurora__blob aurora__blob--2"></div>
-        <div className="aurora__blob aurora__blob--3"></div>
-        <div className="aurora__grid"></div>
-      </div>
-
       <nav className={`nav ${scrolled ? 'nav--scrolled' : ''}`}>
         <div className="container nav__inner">
           <Link to="/" className="brand" onClick={() => setMenuOpen(false)}>
-            <Flame className="brand__logo" size={28} color="var(--violet)" />
+            <SparkLogo className="brand__logo" size={30} />
             <span>Spark</span>
           </Link>
 
@@ -116,6 +112,17 @@ function Layout({ children }: { children: React.ReactNode }) {
                 {fmtSol(balanceLamports, 3)} SOL
               </a>
             )}
+            {worldReady && (
+              <button
+                type="button"
+                className={`gl-toggle ${!worldPaused ? 'gl-toggle--active' : ''}`}
+                onClick={togglePause}
+                title={worldPaused ? 'Resume 3D animation' : 'Pause 3D animation'}
+                aria-label={worldPaused ? 'Resume 3D animation' : 'Pause 3D animation'}
+              >
+                {worldPaused ? <Play size={14} /> : <Pause size={14} />}
+              </button>
+            )}
             <div className="lang-toggle">
               <button type="button" className={lang === 'en' ? 'active' : ''} onClick={() => setLang('en')}>
                 EN
@@ -151,8 +158,8 @@ function Layout({ children }: { children: React.ReactNode }) {
 
       <footer className="footer">
         <div className="container footer__inner">
-          <div className="brand" style={{ fontSize: 16 }}>
-            <Flame size={20} color="var(--violet)" />
+          <div className="brand" style={{ fontSize: 17 }}>
+            <SparkLogo size={20} />
             <span>Spark</span>
           </div>
           <p>{t('footer.tagline')}</p>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useWallet } from '@solana/wallet-adapter-react'
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui'
@@ -9,11 +9,16 @@ import { useI18n, type TKey } from '../lib/i18n'
 import { analyzeProject } from '../lib/analyzer'
 import { CATEGORIES, LIMITS, MIN_GOAL_SOL, byteLen, fmtSol, nowSec, toLamports } from '../lib/spark'
 import { fmtDate, fmtDuration } from '../lib/time'
+import { useWorld } from '../components/SparkWorld'
+
+const GOAL_STEPS = [0.1, 0.5, 1, 2, 3, 5, 10, 25, 50, 100, 250]
+const DUR_STEPS = [300, 3600, 86400, 86400 * 7, 86400 * 30]
 
 export default function CreateCampaign() {
   const { t, lang } = useI18n()
   const { createCampaign } = useSparkActions()
   const { publicKey } = useWallet()
+  const { setTranches } = useWorld()
   const navigate = useNavigate()
 
   const [title, setTitle] = useState('')
@@ -35,6 +40,23 @@ export default function CreateCampaign() {
     const sol = Number.isFinite(parsed) && parsed > 0 ? parsed : 1
     return analyzeProject(category, Math.round(sol * LAMPORTS_PER_SOL), duration, desc)
   }, [category, goal, duration, desc])
+
+  // Live-slice the 3D crystal into 3 floating tranches whenever parameters change!
+  useEffect(() => {
+    setTranches(plan.tranche1Bps / 10_000, plan.tranche2Bps / 10_000)
+  }, [plan.tranche1Bps, plan.tranche2Bps, setTranches])
+
+  const parsedGoal = parseFloat(goal)
+  const goalSliderIdx = useMemo(() => {
+    if (!Number.isFinite(parsedGoal)) return 2
+    let best = 0
+    for (let i = 0; i < GOAL_STEPS.length; i++) {
+      if (Math.abs(GOAL_STEPS[i] - parsedGoal) < Math.abs(GOAL_STEPS[best] - parsedGoal)) best = i
+    }
+    return best
+  }, [parsedGoal])
+
+  const durSliderIdx = Math.max(0, DUR_STEPS.indexOf(duration))
 
   const riskBadgeClass =
     plan.riskLevel === 'low' ? 'badge--live' : plan.riskLevel === 'medium' ? 'badge--funded' : 'badge--failed'
@@ -123,7 +145,12 @@ export default function CreateCampaign() {
 
             <div className="form__row">
               <div className="field">
-                <label className="label">{t('create.fGoal')}</label>
+                <label className="label">
+                  <span>{t('create.fGoal')}</span>
+                  <span className="mono" style={{ color: 'var(--mint)' }}>
+                    {goal || '0'} SOL
+                  </span>
+                </label>
                 <div className="input-group">
                   <input
                     type="number"
@@ -138,10 +165,27 @@ export default function CreateCampaign() {
                   />
                   <span className="input-group__suffix">SOL</span>
                 </div>
+                <input
+                  type="range"
+                  className="range-slider"
+                  min={0}
+                  max={GOAL_STEPS.length - 1}
+                  step={1}
+                  value={goalSliderIdx}
+                  style={{ ['--p' as string]: `${(goalSliderIdx / (GOAL_STEPS.length - 1)) * 100}%` }}
+                  onChange={(e) => setGoal(String(GOAL_STEPS[Number(e.target.value)]))}
+                  disabled={busy}
+                  aria-label={t('create.fGoal')}
+                />
               </div>
 
               <div className="field">
-                <label className="label">{t('create.fDuration')}</label>
+                <label className="label">
+                  <span>{t('create.fDuration')}</span>
+                  <span className="mono" style={{ color: 'var(--violet)' }}>
+                    {fmtDuration(duration, t)}
+                  </span>
+                </label>
                 <select
                   className="select"
                   value={duration}
@@ -154,6 +198,18 @@ export default function CreateCampaign() {
                   <option value={86400 * 7}>{t('create.d7d')}</option>
                   <option value={86400 * 30}>{t('create.d30d')}</option>
                 </select>
+                <input
+                  type="range"
+                  className="range-slider"
+                  min={0}
+                  max={DUR_STEPS.length - 1}
+                  step={1}
+                  value={durSliderIdx}
+                  style={{ ['--p' as string]: `${(durSliderIdx / (DUR_STEPS.length - 1)) * 100}%` }}
+                  onChange={(e) => setDuration(DUR_STEPS[Number(e.target.value)])}
+                  disabled={busy}
+                  aria-label={t('create.fDuration')}
+                />
                 <span className="hint">{t('create.endsAt', { date: fmtDate(nowSec() + duration, lang) })}</span>
               </div>
             </div>

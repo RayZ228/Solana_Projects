@@ -11,23 +11,26 @@ import { RPC_URL } from './lib/spark.ts'
 import { I18nProvider } from './lib/i18n.tsx'
 import { ToastProvider } from './state/toast.tsx'
 import { SparkProvider } from './state/spark.tsx'
+import { SparkWorldProvider } from './components/SparkWorld.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <ConnectionProvider endpoint={RPC_URL}>
-        <WalletProvider wallets={[]} autoConnect>
-          <WalletModalProvider>
-            <I18nProvider>
-              <ToastProvider>
-                <SparkProvider>
-                  <App />
-                </SparkProvider>
-              </ToastProvider>
-            </I18nProvider>
-          </WalletModalProvider>
-        </WalletProvider>
-      </ConnectionProvider>
+      <SparkWorldProvider>
+        <ConnectionProvider endpoint={RPC_URL}>
+          <WalletProvider wallets={[]} autoConnect>
+            <WalletModalProvider>
+              <I18nProvider>
+                <ToastProvider>
+                  <SparkProvider>
+                    <App />
+                  </SparkProvider>
+                </ToastProvider>
+              </I18nProvider>
+            </WalletModalProvider>
+          </WalletProvider>
+        </ConnectionProvider>
+      </SparkWorldProvider>
     </BrowserRouter>
   </StrictMode>,
 )

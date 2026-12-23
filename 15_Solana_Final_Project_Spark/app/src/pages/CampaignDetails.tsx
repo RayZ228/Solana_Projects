@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { useWallet } from '@solana/wallet-adapter-react'
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui'
 import confetti from 'canvas-confetti'
+import { useWorld } from '../components/SparkWorld'
 import {
   ArrowLeft,
   CheckCircle2,
@@ -63,6 +64,7 @@ export default function CampaignDetails() {
   const toast = useToast()
   const { publicKey } = useWallet()
   const { campaigns, contributions, treasury, loading } = useSpark()
+  const { setScene, setVoteMood, setTranches } = useWorld()
   const { donate, withdraw, submitMilestoneProof, voteMilestone, freezeCampaign, cancel, close, postUpdate, refund } =
     useSparkActions()
   const now = useNow(1000)
@@ -96,6 +98,31 @@ export default function CampaignDetails() {
     publicKey && campaign
       ? contributions.find((k) => k.campaign.equals(campaign.address) && k.donor.equals(publicKey))
       : null
+
+  // Sync the live 3D WebGL scene to this campaign's real on-chain state!
+  const campStatus = campaign ? statusOf(campaign, now) : null
+  const campMsState = campaign?.milestoneState ?? 0
+  const campApproveRatio = campaign && campaign.raised > 0 ? campaign.approveVotes / campaign.raised : 0
+  const campVetoRatio = campaign && campaign.raised > 0 ? campaign.vetoVotes / campaign.raised : 0
+  const campT1 = campaign ? campaign.tranche1Bps / 10_000 : 0.28
+  const campT2 = campaign ? campaign.tranche2Bps / 10_000 : 0.35
+
+  useEffect(() => {
+    if (!campStatus) return
+    setTranches(campT1, campT2)
+    if (campStatus === 'frozen') {
+      setScene('freeze', 0.22)
+    } else if (campStatus === 'failed' || campStatus === 'cancelled') {
+      setScene('refund', 0.26)
+    } else if (campMsState === MS_IN_REVIEW) {
+      setScene('vote', 0.24)
+      setVoteMood(campApproveRatio, campVetoRatio)
+    } else if (campStatus === 'completed') {
+      setScene('proof', 0.28)
+    } else {
+      setScene('vault', 0.28)
+    }
+  }, [campStatus, campMsState, campApproveRatio, campVetoRatio, campT1, campT2, setScene, setVoteMood, setTranches])
 
   if (loading && !campaign) {
     return (
@@ -545,6 +572,50 @@ export default function CampaignDetails() {
             <div className="cp__tabbody">
               {tab === 'milestones' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                  {(() => {
+                    const labels =
+                      lang === 'ru'
+                        ? ['Сбор', 'Старт', 'Отчёт', 'Голосование', 'MVP', 'Отчёт', 'Голосование', 'Финал']
+                        : ['Funding', 'Start', 'Proof', 'Vote', 'MVP', 'Proof', 'Vote', 'Final']
+                    const curStep =
+                      campaign.currentMilestone >= 3
+                        ? 8
+                        : campaign.raised < campaign.goal
+                          ? 0
+                          : campaign.currentMilestone === 0
+                            ? 1
+                            : campaign.currentMilestone === 1
+                              ? campaign.milestoneState === MS_IN_REVIEW
+                                ? 3
+                                : campaign.milestoneState === MS_APPROVED
+                                  ? 4
+                                  : 2
+                              : campaign.milestoneState === MS_IN_REVIEW
+                                ? 6
+                                : campaign.milestoneState === MS_APPROVED
+                                  ? 7
+                                  : 5
+                    return (
+                      <ol className="ms-path" aria-label="Milestone progress">
+                        {labels.map((lbl, i) => {
+                          const cls =
+                            campaign.frozen && i === curStep
+                              ? 'frozen'
+                              : i < curStep
+                                ? 'ok'
+                                : i === curStep
+                                  ? 'now'
+                                  : ''
+                          return (
+                            <li key={`${lbl}-${i}`} className={cls}>
+                              {lbl}
+                            </li>
+                          )
+                        })}
+                      </ol>
+                    )
+                  })()}
+
                   <div className="card card--pad">
                     <h3 style={{ marginBottom: 6 }}>{t('ms.title')}</h3>
                     <p className="muted" style={{ fontSize: 13.5, marginBottom: 14 }}>

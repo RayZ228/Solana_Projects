@@ -131,7 +131,7 @@ export default function Security() {
       const id = window.setTimeout(() => {
         fireAttack(i)
         if (i === ATTACKS.length - 1) setBarrageBusy(false)
-      }, i * 520)
+      }, i * 580)
       timersRef.current.push(id)
     })
   }

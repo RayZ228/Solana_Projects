@@ -122,11 +122,11 @@ function ensureWorldScripts(): Promise<WorldGlobal | null> {
 function defaultSceneForPath(pathname: string): { scene: SceneName; dim: number } {
   if (pathname === '/') return { scene: 'start', dim: 0 }
   if (pathname.startsWith('/create')) return { scene: 'tranches', dim: 0.16 }
-  if (pathname.startsWith('/security')) return { scene: 'security', dim: 0.08 }
-  if (pathname.startsWith('/admin')) return { scene: 'treasury', dim: 0.2 }
-  if (pathname.startsWith('/dashboard')) return { scene: 'network', dim: 0.28 }
-  if (pathname.startsWith('/campaign/')) return { scene: 'vault', dim: 0.3 }
-  return { scene: 'start', dim: 0.25 }
+  if (pathname.startsWith('/security')) return { scene: 'security', dim: 0.06 }
+  if (pathname.startsWith('/admin')) return { scene: 'treasury', dim: 0.18 }
+  if (pathname.startsWith('/dashboard')) return { scene: 'network', dim: 0.24 }
+  if (pathname.startsWith('/campaign/')) return { scene: 'vault', dim: 0.28 }
+  return { scene: 'start', dim: 0.2 }
 }
 
 function shouldAutoIntro(pathname: string): boolean {
@@ -172,11 +172,7 @@ export function SparkWorldProvider({ children }: { children: ReactNode }) {
   })
 
   const attackCbRef = useRef<((attackIndex: number) => void) | null>(null)
-
-  // Reset hover frost preview when changing route
-  useEffect(() => {
-    window.World?.setFrostPreview(0)
-  }, [pathname])
+  const claimedPathRef = useRef<string>('')
 
   // Lock page scroll while a full-screen cinematic overlay (Intro or Freeze Splash) is open.
   useEffect(() => {
@@ -185,11 +181,11 @@ export function SparkWorldProvider({ children }: { children: ReactNode }) {
     return () => document.body.classList.remove('overlay-lock')
   }, [introOpen, freezeInfo])
 
-  // Sync default scene when route changes (leaving Intro or Freeze Splash cleans up automatically).
+  // Sync default scene when route changes WITHOUT clobbering child pages that already claimed a dynamic scene!
   useEffect(() => {
-    const def = defaultSceneForPath(pathname)
-    desiredRef.current.scene = def.scene
-    desiredRef.current.dim = def.dim
+    window.World?.setFrostPreview(0)
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
+
     if (pathname !== '/' && desiredRef.current.intro) {
       desiredRef.current.intro = false
       window.World?.setIntro(false)
@@ -198,6 +194,12 @@ export function SparkWorldProvider({ children }: { children: ReactNode }) {
       desiredRef.current.freezeSplash = false
       window.World?.setFreezeSplash(false)
     }
+    // If a child page (CampaignDetails / Explore / Security) already set a specific scene for this exact route, respect it!
+    if (claimedPathRef.current === pathname) return
+
+    const def = defaultSceneForPath(pathname)
+    desiredRef.current.scene = def.scene
+    desiredRef.current.dim = def.dim
     if (window.World && !desiredRef.current.freezeSplash) {
       window.World.goScene(def.scene)
       window.World.setDim(def.dim)
@@ -250,6 +252,7 @@ export function SparkWorldProvider({ children }: { children: ReactNode }) {
   const setScene = useCallback(
     (name: SceneName, dim?: number) => {
       if (desiredRef.current.intro || desiredRef.current.freezeSplash) return
+      claimedPathRef.current = pathname
       const sameScene = desiredRef.current.scene === name
       const sameDim = dim === undefined || desiredRef.current.dim === dim
       if (sameScene && sameDim) return
@@ -341,6 +344,7 @@ export function SparkWorldProvider({ children }: { children: ReactNode }) {
         window.World.hold = false
         setPaused(false)
       }
+      claimedPathRef.current = pathname
       desiredRef.current.intro = false
       setIntroOpen(false)
       desiredRef.current.freezeSplash = true
@@ -350,7 +354,7 @@ export function SparkWorldProvider({ children }: { children: ReactNode }) {
       setFreezeRunId((n) => n + 1)
       window.World?.triggerFreeze()
     },
-    [paused],
+    [paused, pathname],
   )
 
   const dismissFreezeSplash = useCallback(() => {

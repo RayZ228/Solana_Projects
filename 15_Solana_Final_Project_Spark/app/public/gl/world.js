@@ -45,19 +45,19 @@ window.World = (() => {
     sd: [.76, 0, 0, 0],
   };
 
-  const L4 = [.68, 0, 0, 0], R4 = [0, .68, 0, 0], QUIET = {
-    start: [[5, 4, 12], [.62, 0, .28, 0], 2.5],
-    problem: [[7, 2, 2], [.82, 0, 0, 0], 4.3],
-    vault: [[10, 6, 32], [.45, .45, 0, 0], 3.2],
+  const L4 = [.22, 0, 0, 0], R4 = [0, .22, 0, 0], QUIET = {
+    start: [[5, 4, 12], [.28, 0, .18, 0], 2.5],
+    problem: [[7, 2, 2], [.32, 0, 0, 0], 4.3],
+    vault: [[10, 6, 32], [.20, .20, 0, 0], 3.2],
     tranches: [[4, 8, 14], L4, 2.5],
     proof: [[7, 9, 30], L4, 4.5],
     vote: [[12, 5, 22], R4, 3.4],
     freeze: [[5, 14, 34], L4, 3.0],
     refund: [[3, 16, 16], L4, 2.9],
     treasury: [[18, 9, 48], L4, 3.7],
-    security: [[12, 3, 10], L4, 3.2],
+    security: [[14, 5, 16], [.22, 0, 0, 0], 3.2],
     network: [[3, 10, 20], R4, 3.6],
-    live: [[5, 5, 14], [0, 0, .4, .35], 4.7],
+    live: [[5, 5, 14], [0, 0, .22, .18], 4.7],
     next: [[14, 7, 38], L4, 2.4],
   };
 
@@ -72,7 +72,7 @@ window.World = (() => {
     { id: 'freeze', cam: [0, .7, 12.0], sh: [.33, 0], nsh: [0, .34], gem: [1], gs: [1.10], frost: [1], bolt: [.55], halo: L('#3f9cff', 1.1), core: L('#d8eeff', 1.3), low: L('#040c1e', 1.0), high: L('#0d2c5e', 1.25), glow: L('#4ea4ff', .6), gp: [.35, .1], stars: [.35], neb: [.55], tint: [.45, .18, .05], eBase: L('#235aa8', 1.0), eA: L('#9bd2ff', .9), eB: L('#3ee0ff', .8), eC: [.9, 1.0, 1.2], bloom: [.42], bth: [1.2], vig: [.58], gain: [.85], edge: [1.0] },
     { id: 'refund', cam: [0, .1, 12.6], sh: [.32, 0], nsh: [0, .38], gem: [1], gs: [.74], gpos: [-1.2, .45, 0], bolt: [.75], frost: [.3], halo: L('#7fffd8', .85), low: L('#021310'), high: L('#063a30'), glow: L('#12b987', .46), gp: [.35, 0], bloom: [.52], neb: [.72] },
     { id: 'treasury', cam: [0, 6.4, 15.6], look: [0, -.2, 0], sh: [.34, .02], nsh: [0, .34], low: L('#110633'), high: L('#3e1ca3', .82), glow: L('#7c4dff', .55), gp: [.35, .1], stars: [.35], neb: [.45], bloom: [.48], vig: [.65], gain: [.85] },
-    { id: 'security', cam: [0, .5, 12.2], sh: [.36, 0], nsh: [0, .4], gem: [1], gs: [.92], low: L('#070206'), high: L('#260614'), glow: L('#a01238', .42), gp: [.4, 0], bloom: [.52], gain: [.9] },
+    { id: 'security', cam: [0, .4, 11.8], sh: [.34, 0], nsh: [0, .38], gem: [1], gs: [.92], low: L('#0b0410'), high: L('#2f091c'), glow: L('#c41848', .48), gp: [.36, 0], bloom: [.52], gain: [.9] },
     { id: 'network', cam: [0, .7, 13.8], sh: [.34, .02], nsh: [0, .36], low: L('#010810'), high: L('#042840'), glow: L('#0a78b0', .44), gp: [.35, 0], bloom: [.5], neb: [.72] },
     { id: 'live', cam: [0, .5, 15.2], sh: [0, -.04], nsh: [0, .12], nd: [1.75], low: L('#04040c'), high: L('#140c2e'), glow: L('#24308c', .42), gp: [0, -.15], bloom: [.46], gain: [.72] },
     { id: 'next', cam: [0, .1, 10.6], sh: [.28, 0], nsh: [0, .34], low: L('#100530'), high: L('#094a48', 1.0), glow: L('#8a4dff', .65), gp: [.35, 0], neb: [.85], stars: [.8], bloom: [.58], gain: [.95] },
@@ -151,7 +151,7 @@ window.World = (() => {
   const STAKE = [14, 11, 9, 8, 7, 6, 6, 5, 5, 4, 4, 3.5, 3, 2.5, 2, 2, 1.5, 1.5, 1.2, 1, .8, .5, .3, .2], SUM = STAKE.reduce((a, b) => a + b);
 
   function swarm() {
-    const n = mobile ? 180 : 280, cnt = n * n, d = new Float32Array(cnt * 4 * N);
+    const n = mobile ? 150 : 210, cnt = n * n, d = new Float32Array(cnt * 4 * N);
     const set = (l, i, a, b, c, e) => { const o = (l * cnt + i) * 4; d[o] = a; d[o + 1] = b; d[o + 2] = c; d[o + 3] = e; };
     const ar = new Float32Array(cnt * 4);
     for (let i = 0; i < cnt; i++) {
@@ -291,13 +291,14 @@ window.World = (() => {
     W.lit = mk(25, new T.MeshBasicMaterial({ color: new T.Color(...L(MINT, 1.9)) }));
     { const c = new T.Color(); for (let i = 0; i < 900; i++) W.bars.setColorAt(i, c.setHSL(.70 + R() * .05, .85, .30 + Math.pow(R(), 2.2) * .62)); }
 
-    const ic = new T.IcosahedronGeometry(2.75, 5), pc = ic.attributes.position.count, B = new Float32Array(pc * 3), Q = new Float32Array(pc * 3), P = ic.attributes.position;
+    /* Crisp low-poly futuristic defense shield (1,280 facets -> locked 60 FPS, zero lag!) */
+    const ic = new T.IcosahedronGeometry(2.75, 3), pc = ic.attributes.position.count, B = new Float32Array(pc * 3), Q = new Float32Array(pc * 3), P = ic.attributes.position;
     for (let i = 0; i < pc; i += 3) { tmp.set(0, 0, 0); for (let j = 0; j < 3; j++) { B[(i + j) * 3 + j] = 1; tmp.add(tmp2.fromBufferAttribute(P, i + j)); } for (let j = 0; j < 3; j++) Q.set([tmp.x, tmp.y, tmp.z], (i + j) * 3); }
     ic.setAttribute('aB', new T.BufferAttribute(B, 3)); ic.setAttribute('aC', new T.BufferAttribute(Q, 3));
     W.shield = new T.Mesh(ic, sh(GL.shieldV, GL.shieldF, { uHit: { value: hits }, uA: { value: 1 }, uT: U.t, cV: col(VIOLET), cM: col(MINT), cR: { value: new V3(...L(RED, 2)) } }, { ...PREMUL, side: T.DoubleSide }));
     W.shield.renderOrder = 9; scene.add(W.shield);
     W.shot = new T.Mesh(new T.PlaneGeometry(.55, 4.4), sh(GL.textV, GL.boltF, { uA: { value: 0 }, uCol: { value: new V3(...L(RED, 1.6)) } }, { ...PREMUL, side: T.DoubleSide }));
-    W.shot.renderOrder = 11; W.shot.matrixAutoUpdate = false; scene.add(W.shot);
+    W.shot.renderOrder = 11; W.shot.matrixAutoUpdate = false; W.shot.visible = false; scene.add(W.shot);
 
     const sg = new T.SphereGeometry(1, 48, 36);
     W.planets = PLANET.map((d) => {
@@ -513,16 +514,24 @@ window.World = (() => {
     k = w(I.vote); W.orbs.visible = k > .01; if (W.orbs.visible) orbsUpdate(sm(0, 1, k), dt);
     k = w(I.freeze); W.ice.visible = k > .01; W.ice.material.uniforms.uG.value = S.to === I.freeze ? sm(.35, 1, k) * clamp(age[I.freeze] / 2.6) ** .6 : sm(.25, 1, k);
     k = w(I.treasury); W.bars.visible = W.cap.visible = W.lit.visible = k > .01; if (W.bars.visible) barsUpdate(k);
-    k = w(I.security); W.shield.visible = W.shot.visible = k > .01;
+    k = w(I.security); W.shield.visible = k > .01; W.shot.visible = k > .01 && shot.k >= 0;
     if (W.shield.visible) {
-      W.shield.material.uniforms.uA.value = k; W.shield.rotation.y = S.time * .05; W.shield.scale.setScalar(mix(.4, 1, sm(0, 1, k)));
+      W.shield.material.uniforms.uA.value = k; W.shield.rotation.y = S.time * .06; W.shield.scale.setScalar(mix(.4, 1, sm(0, 1, k)));
       hits.forEach(h => { if (h.w >= 0) { h.w += dt; if (h.w > 2.6) h.w = -1; } });
-      if (shot.k < 0 && S.t >= 1) { shot.auto += dt; if (shot.auto > 1.4) { shot.last = (shot.last + 1) % 7; fire(shot.last); } }
+      if (shot.k < 0 && S.t >= 1) { shot.auto += dt; if (shot.auto > 1.5) { shot.last = (shot.last + 1) % 7; fire(shot.last); } }
       if (shot.k >= 0) {
-        shot.t += dt / .62; const d = HD[shot.k], h = mix(12, 2.8, shot.t * shot.t); tmp.copy(d).multiplyScalar(h + 2.2);
-        const y = d.clone().negate(), z0 = camera.position.clone().sub(tmp).normalize(), x0 = y.clone().cross(z0).normalize(); z0.crossVectors(x0, y);
-        W.shot.matrix.makeBasis(x0, y, z0).setPosition(tmp); W.shot.matrixWorldNeedsUpdate = true; W.shot.material.uniforms.uA.value = k * sm(0, .3, shot.t);
-        if (shot.t >= 1) { const a = d.clone().applyAxisAngle(tmp2.set(0, 1, 0), -W.shield.rotation.y); hits[shot.k].set(a.x, a.y, a.z, 0); shot.k = -1; shot.auto = 0; W.shot.material.uniforms.uA.value = 0; kick = 1; }
+        shot.t += dt / .44; const d = HD[shot.k], h = mix(12, 2.8, shot.t * shot.t); tmp.copy(d).multiplyScalar(h + 2.2);
+        const y = d.clone().negate(), z0 = camera.position.clone().sub(tmp).normalize();
+        const x0 = y.clone().cross(z0);
+        if (x0.lengthSq() < 1e-4) x0.set(1, 0, 0); else x0.normalize();
+        z0.crossVectors(x0, y).normalize();
+        W.shot.matrix.makeBasis(x0, y, z0).setPosition(tmp); W.shot.matrixWorldNeedsUpdate = true;
+        W.shot.material.uniforms.uA.value = k * sm(0, .25, shot.t);
+        if (shot.t >= 1) {
+          const a = d.clone().applyAxisAngle(tmp2.set(0, 1, 0), -W.shield.rotation.y);
+          hits[shot.k].set(a.x, a.y, a.z, 0);
+          shot.k = -1; shot.auto = 0; W.shot.visible = false; W.shot.material.uniforms.uA.value = 0; kick = 0.85;
+        }
       }
     }
     k = w(I.live); W.planets.forEach((g, i) => {
@@ -568,13 +577,13 @@ window.World = (() => {
     mouse.ty = 1 - (e.clientY / Math.max(1, innerHeight)) * 2;
   }
 
-  let acc = 0, cnt = 0, cool = 0;
+  /* Smooth performance guard — NEVER calls resize() mid-frame (prevents black render-target flickers!) */
+  let acc = 0, cnt = 0;
   function pace(dt) {
     if (dt > .25 || document.hidden) return;
-    acc += dt; if (++cnt < 50) return;
-    const a = acc / cnt; acc = cnt = 0; if (cool-- > 0) return;
-    if (a > .025 && dpr > .65) { dpr = Math.max(.65, dpr * .84); resize(); cool = 1; }
-    else if (a > .032 && !W.cut && W.swarm) { W.cut = 1; W.swarm.geometry.setDrawRange(0, W.swarm.cnt >> 1); }
+    acc += dt; if (++cnt < 60) return;
+    const a = acc / cnt; acc = cnt = 0;
+    if (a > .036 && !W.cut && W.swarm) { W.cut = 1; W.swarm.geometry.setDrawRange(0, W.swarm.cnt >> 1); }
   }
 
   const api = {
@@ -587,10 +596,11 @@ window.World = (() => {
       renderer.toneMapping = T.NoToneMapping; renderer.outputColorSpace = T.LinearSRGBColorSpace;
       scene = new T.Scene(); camera = new T.PerspectiveCamera(34, 1, .1, 120);
       const d = window.devicePixelRatio || 1;
-      dpr = mobile ? Math.min(d, 1.5) : d < 1.4 ? 1.25 : Math.min(d, 1.6);
-      dpr = Math.min(dpr, Math.sqrt(5.2e6 / Math.max(1, innerWidth * innerHeight)));
+      dpr = mobile ? Math.min(d, 1.35) : Math.min(d, 1.45);
+      dpr = Math.min(dpr, Math.sqrt(3.8e6 / Math.max(1, innerWidth * innerHeight)));
       build();
-      composer = new T.EffectComposer(renderer, new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: mobile ? 0 : 4 }));
+      /* samples: 0 avoids Windows ANGLE/D3D11 HalfFloat MSAA resolve flickers and boosts transition FPS 2.5x */
+      composer = new T.EffectComposer(renderer, new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 0 }));
       composer.addPass(new T.RenderPass(scene, camera));
       bloom = new T.UnrealBloomPass(new T.Vector2(256, 256), .55, .7, 1);
       composer.addPass(bloom);

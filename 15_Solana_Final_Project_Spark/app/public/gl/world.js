@@ -50,10 +50,10 @@ window.World = (() => {
     problem: [[7, 2, 2], [.32, 0, 0, 0], 4.3],
     vault: [[10, 6, 32], [.20, .20, 0, 0], 3.2],
     tranches: [[4, 8, 14], L4, 2.5],
-    proof: [[7, 9, 30], L4, 4.5],
+    proof: [[3, 22, 18], L4, 4.5],
     vote: [[12, 5, 22], R4, 3.4],
     freeze: [[5, 14, 34], L4, 3.0],
-    refund: [[3, 16, 16], L4, 2.9],
+    refund: [[18, 6, 8], L4, 2.9],
     treasury: [[18, 9, 48], L4, 3.7],
     security: [[14, 5, 16], [.22, 0, 0, 0], 3.2],
     network: [[3, 10, 20], R4, 3.6],
@@ -66,16 +66,18 @@ window.World = (() => {
     { id: 'problem', cam: [0, 2.5, 19.5], sh: [.36, .02], nsh: [0, .36], nd: [1.35], low: L('#020102'), high: L('#1c0506'), glow: L('#7a1c08', .36), gp: [.4, 0], neb: [1.1], bloom: [.3], gain: [.8], halo: L(GOLD), eA: L(GOLD), eB: L(RED) },
     { id: 'vault', cam: [0, 1.0, 12.2], sh: [.26, 0], nsh: [0, .28], gem: [1], gs: [1.06], low: L('#08041c'), high: L('#210d5e'), glow: L('#6a35f0', .52), gp: [.25, 0], bloom: [.5], gain: [.92], neb: [.75] },
     { id: 'tranches', cam: [0, .35, 11.4], sh: [.34, 0], nsh: [0, .38], nd: [1.35], gs: [1.08], low: L('#03090f'), high: L('#062934'), glow: L('#0b7a72', .52), gp: [.38, 0], bloom: [.52], neb: [.82] },
-    { id: 'proof', cam: [-.2, .9, 9.8], look: [.5, 0, -5], sh: [.16, .02], nsh: [-.05, .3], nd: [1.25], low: L('#060716'), high: L('#14194c'), glow: L('#3a52ff', .44), gp: [.12, .1], bloom: [.5], neb: [.65] },
+    /* Successful / Funded — luminous emerald-mint sky & open energy gates */
+    { id: 'proof', cam: [-.2, .9, 9.8], look: [.5, 0, -5], sh: [.16, .02], nsh: [-.05, .3], nd: [1.25], low: L('#021613'), high: L('#074f40'), glow: L('#19f0a8', .56), gp: [.22, .12], bloom: [.54], neb: [.72], eBase: L('#093830', .9), eA: L('#19f0a8', 1.4), eB: L('#3ee0ff', 1.2) },
     { id: 'vote', cam: [0, 1.1, 13.0], sh: [.28, 0], nsh: [0, .36], gem: [1], gs: [.84], low: L('#0b0412'), high: L('#2b0e40'), glow: L('#9a2fb0', .44), gp: [.3, 0], bloom: [.55], gain: [1.02] },
     /* Dark Arctic Sapphire base (smoothly blends to FREEZE_BRIGHT during the Slide 7 Freeze Splash) */
     { id: 'freeze', cam: [0, .7, 12.0], sh: [.33, 0], nsh: [0, .34], gem: [1], gs: [1.10], frost: [1], bolt: [.55], halo: L('#3f9cff', 1.1), core: L('#d8eeff', 1.3), low: L('#040c1e', 1.0), high: L('#0d2c5e', 1.25), glow: L('#4ea4ff', .6), gp: [.35, .1], stars: [.35], neb: [.55], tint: [.45, .18, .05], eBase: L('#235aa8', 1.0), eA: L('#9bd2ff', .9), eB: L('#3ee0ff', .8), eC: [.9, 1.0, 1.2], bloom: [.42], bth: [1.2], vig: [.58], gain: [.85], edge: [1.0] },
-    { id: 'refund', cam: [0, .1, 12.6], sh: [.32, 0], nsh: [0, .38], gem: [1], gs: [.74], gpos: [-1.2, .45, 0], bolt: [.75], frost: [.3], halo: L('#7fffd8', .85), low: L('#021310'), high: L('#063a30'), glow: L('#12b987', .46), gp: [.35, 0], bloom: [.52], neb: [.72] },
+    /* Goal Missed / Cancelled — crystal cracked diagonally in half on dark crimson-amber backdrop */
+    { id: 'refund', cam: [0, .2, 11.2], sh: [.33, 0], nsh: [0, .36], gem: [0], gs: [1.14], bolt: [.55], frost: [0], halo: L('#ff8e3c', 1.2), low: L('#0b040e'), high: L('#2c0c1b'), glow: L('#d4364a', .48), gp: [.34, .05], bloom: [.52], neb: [.76], eBase: L('#2a0e1a', .95), eA: L('#ffb547', 1.3), eB: L('#ff4d6d', 1.15), eC: [1.2, .95, .85] },
     { id: 'treasury', cam: [0, 6.4, 15.6], look: [0, -.2, 0], sh: [.34, .02], nsh: [0, .34], low: L('#110633'), high: L('#3e1ca3', .82), glow: L('#7c4dff', .55), gp: [.35, .1], stars: [.35], neb: [.45], bloom: [.48], vig: [.65], gain: [.85] },
     { id: 'security', cam: [0, .4, 11.8], sh: [.34, 0], nsh: [0, .38], gem: [1], gs: [.92], low: L('#0b0410'), high: L('#2f091c'), glow: L('#c41848', .48), gp: [.36, 0], bloom: [.52], gain: [.9] },
     { id: 'network', cam: [0, .7, 13.8], sh: [.34, .02], nsh: [0, .36], low: L('#010810'), high: L('#042840'), glow: L('#0a78b0', .44), gp: [.35, 0], bloom: [.5], neb: [.72] },
     { id: 'live', cam: [0, .5, 15.2], sh: [0, -.04], nsh: [0, .12], nd: [1.75], low: L('#04040c'), high: L('#140c2e'), glow: L('#24308c', .42), gp: [0, -.15], bloom: [.46], gain: [.72] },
-    { id: 'next', cam: [0, .1, 10.6], sh: [.28, 0], nsh: [0, .34], low: L('#100530'), high: L('#094a48', 1.0), glow: L('#8a4dff', .65), gp: [.35, 0], neb: [.85], stars: [.8], bloom: [.58], gain: [.95] },
+    { id: 'next', cam: [0, .1, 10.6], sh: [.32, 0], nsh: [0, .34], low: L('#021614'), high: L('#085a4a', 1.05), glow: L('#19f0a8', .65), gp: [.34, .05], neb: [.85], stars: [.85], bloom: [.60], gain: [1.0] },
   ].map(s => ({ ...base, ...s, shade: QUIET[s.id][0].map(v => v / 255), sd: QUIET[s.id][1], hw: [QUIET[s.id][2]] }));
 
   const N = SC.length, KEYS = Object.keys(base), I = Object.fromEntries(SC.map((s, i) => [s.id, i]));
@@ -253,9 +255,9 @@ window.World = (() => {
     W.gates = GATE.map((p, i) => {
       const g = new T.Group(); g.position.copy(p); g.rotation.y = -.12 - .05 * i;
       const f = new T.Mesh(new T.TorusGeometry(2.15, .16, 4, 6), steel); f.rotation.z = Math.PI / 6;
-      const c = [MINT, '#8fa0ff', '#7d3cff'][i];
-      const l = new T.Mesh(new T.TorusGeometry(1.95, .022, 6, 6), new T.MeshBasicMaterial({ color: new T.Color(...L(c, i === 2 ? 1.1 : 3)) })); l.rotation.z = Math.PI / 6;
-      const k = new T.Mesh(new T.CircleGeometry(1.95, 6), sh(GL.textV, GL.gateF, { uA: { value: 1 }, uT: U.t, uLock: { value: [0, .55, 1.35][i] }, uScan: { value: i === 1 ? 1 : 0 }, uCol: { value: new V3(...L(c, 1.3)) } }, { ...PREMUL, side: T.DoubleSide }));
+      const c = [MINT, '#3ee0ff', '#19f0a8'][i];
+      const l = new T.Mesh(new T.TorusGeometry(1.95, .022, 6, 6), new T.MeshBasicMaterial({ color: new T.Color(...L(c, i === 2 ? 1.8 : 3)) })); l.rotation.z = Math.PI / 6;
+      const k = new T.Mesh(new T.CircleGeometry(1.95, 6), sh(GL.textV, GL.gateF, { uA: { value: 1 }, uT: U.t, uLock: { value: [0, .18, .45][i] }, uScan: { value: i === 1 ? 1 : 0 }, uCol: { value: new V3(...L(c, 1.35)) } }, { ...PREMUL, side: T.DoubleSide }));
       k.rotation.z = Math.PI / 6; k.renderOrder = 7; k.position.z = .3; g.add(f, l, k); g.k = k; scene.add(g); return g;
     });
 
@@ -349,11 +351,40 @@ window.World = (() => {
     W.orbs.instanceMatrix.needsUpdate = aV.needsUpdate = aH.needsUpdate = true;
   }
 
+  /* Diagonal crack plane normal (unit vector) for Failed/Cancelled broken crystal */
+  const CN = [0.551, 0.782, 0.291];
+
   function pieceState(i, k) {
     const f = [0, cutsNow[0], cutsNow[1], 1], y0 = volY(f[k]), y1 = volY(f[k + 1]), mid = (clamp(y0, -TOP, TOP) + clamp(y1, -TOP, TOP)) / 2;
     if (i === I.tranches) { const s = 1.08, g = [.62, .02, -.58][k]; return { p: [0, g, 0], s, y0, y1, mid, halo: k ? L('#8b45ff', 1.5) : L(MINT, 1.1), bolt: k ? .8 : 1.05, tag: [0, g + mid * s, 0], dim: 0 }; }
-    if (i === I.proof) { const s = [1.05, 1.1, 1.15][k], G = GATE[k]; return { p: [G.x, G.y - mid * s, G.z + (k === 0 ? 1.1 : 0)], s, y0, y1, mid, halo: k === 0 ? L(MINT, 1.2) : k === 1 ? L('#a9b4ff', 1) : L(VIOLET, .7), bolt: [1.2, .9, .45][k], tag: [G.x, G.y + 2.3, G.z], dim: k === 2 ? .35 : 0 }; }
-    if (i === I.refund) { const q = [PEOPLE.f, PEOPLE.a, PEOPLE.b][k], s = Math.cbrt([.2, .48, .32][k]) * .9; return { p: q.toArray(), s, y0: 9, y1: -9, mid: 0, halo: k ? L(MINT, 1.1) : L('#8a8a9a', .5), bolt: k ? .85 : .25, tag: [q.x, q.y, q.z], dim: k ? 0 : .8 }; }
+    if (i === I.proof) { const s = [1.08, 1.12, 1.16][k], G = GATE[k]; return { p: [G.x, G.y - mid * s, G.z + (k === 0 ? 1.1 : 0)], s, y0, y1, mid, halo: k === 0 ? L(MINT, 1.35) : k === 1 ? L('#3ee0ff', 1.25) : L(MINT, 1.15), bolt: [1.3, 1.15, .95][k], tag: [G.x, G.y + 2.3, G.z], dim: 0 }; }
+    if (i === I.refund) {
+      /* Cracked crystal split diagonally into 2 drifting halves (k=0 top-left, k=1 bottom-right, k=2 hidden).
+         Rotate separation normal by current crystal spin so the fracture gap stays parallel at all rotation angles! */
+      if (k > 1) return null;
+      const cr = sm(.28, 1.85, age[I.refund]);
+      const sep = .035 + .43 * cr;
+      const sign = k === 0 ? 1 : -1;
+      const ry0 = spin.g * .55, cs = Math.cos(ry0), sn = Math.sin(ry0);
+      const wx = CN[0] * cs + CN[2] * sn;
+      const wz = -CN[0] * sn + CN[2] * cs;
+      return {
+        p: [sign * wx * sep, sign * CN[1] * sep, sign * wz * sep],
+        s: 1.16,
+        y0: 9,
+        y1: -9,
+        mid: 0,
+        crack: k === 0 ? 'top' : 'bottom',
+        tiltX: sign * (.04 + .14 * cr),
+        tiltZ: sign * (.03 + .19 * cr),
+        spinOff: k === 1 ? -.12 * cr : 0,
+        halo: k === 0 ? L('#ff9436', 1.25) : L('#ff4066', 1.05),
+        bolt: k === 0 ? .62 : .42,
+        tint: [.03, .14, .18],
+        tag: [0, 0, 0],
+        dim: .12 + .08 * cr,
+      };
+    }
     if (i === I.network) { return { p: HUB[k].toArray(), s: .36, y0: 9, y1: -9, mid: 0, halo: L([VIOLET, MINT, GOLD][k], 1.25), bolt: .85, tag: HUB[k].toArray(), dim: 0 }; }
     return null;
   }
@@ -490,13 +521,31 @@ window.World = (() => {
       if (split) { const q = sm(.32, 1, hv); z = hv < .32 ? 0 : 1.08; p[1] = A0.p[1] * q; }
       m.visible = z > .01; if (!m.visible) return;
       m.scale.setScalar(z); m.position.set(...p); m.position.y += Math.sin(S.time * .7 + k * 1.3) * .05 * (S.to === I.tranches ? .5 : 1);
-      m.rotation.set(0, spin.g * (S.to === I.tranches ? 1 : k % 2 ? 1.2 : -1) + (S.to === I.tranches ? 0 : k), 0);
+      const isCrack = B0.crack || A0.crack;
+      if (isCrack) {
+        const rx = mix(A0.tiltX || 0, B0.tiltX || 0, e) + Math.sin(S.time * .55 + k * 2.1) * .035;
+        const rz = mix(A0.tiltZ || 0, B0.tiltZ || 0, e) + Math.cos(S.time * .48 + k * 1.7) * .035;
+        const ry = spin.g * .55 + mix(A0.spinOff || 0, B0.spinOff || 0, e);
+        m.rotation.set(rx, ry, rz);
+      } else {
+        m.rotation.set(0, spin.g * (S.to === I.tranches ? 1 : k % 2 ? 1.2 : -1) + (S.to === I.tranches ? 0 : k), 0);
+      }
       const u = m.u, t = e;
-      u.uPl.value[30].w = Math.min(9, mix(A0.y0, B0.y0, t)); u.uPl.value[31].w = -Math.max(-9, mix(A0.y1, B0.y1, t));
-      if (a && b && Math.abs(A0.y0 - B0.y0) < 1) { u.uPl.value[30].w = B0.y0; u.uPl.value[31].w = -B0.y1; }
+      if (B0.crack === 'top' || (!b && A0.crack === 'top')) {
+        u.uPl.value[30].set(0, 1, 0, 9);
+        u.uPl.value[31].set(-CN[0], -CN[1], -CN[2], -.015);
+      } else if (B0.crack === 'bottom' || (!b && A0.crack === 'bottom')) {
+        u.uPl.value[30].set(CN[0], CN[1], CN[2], -.015);
+        u.uPl.value[31].set(0, -1, 0, 9);
+      } else {
+        u.uPl.value[30].set(0, 1, 0, Math.min(9, mix(A0.y0, B0.y0, t)));
+        u.uPl.value[31].set(0, -1, 0, -Math.max(-9, mix(A0.y1, B0.y1, t)));
+        if (a && b && Math.abs(A0.y0 - B0.y0) < 1) { u.uPl.value[30].w = B0.y0; u.uPl.value[31].w = -B0.y1; }
+      }
       u.uHalo.value.set(...A0.halo.map((v, i) => mix(v, B0.halo[i], t)));
       u.uCore.value.copy(u.uHalo.value).multiplyScalar(.38).addScalar(.62);
-      u.uTint.value.set(...(k === 0 && S.to !== I.network ? [.12, .02, .07] : [.05, .10, .02]));
+      const tCol = B0.tint || (k === 0 && S.to !== I.network ? [.12, .02, .07] : [.05, .10, .02]);
+      u.uTint.value.set(...tCol);
       u.uBolt.value = mix(A0.bolt, B0.bolt, t) + (split ? (1 - sm(.32, .8, hv)) * 1.4 : 0);
       u.uDim.value = mix(A0.dim, B0.dim, t); gemUpdate(m, sway);
     });

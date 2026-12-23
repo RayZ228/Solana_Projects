@@ -216,8 +216,8 @@ P shape(int m,vec4 T,vec4 r){
     int k=int(T.w+.5); float y=k==0?uTy.x:(k==1?uTy.y:uTy.z); float a=T.y+uT*(.16+.05*T.w)*(k==1?-1.:1.);
     o.p=vec3(cos(a)*T.x,y+T.z,sin(a)*T.x); o.c=k==0?cM:mix(cV,vec3(.5,.55,1.),T.w*.3); o.a=k==0?.85:.5; if(r.z>.97){o.c=vec3(1.5);o.s=1.8;}
   } else if(m==4){
-    float z=mod(T.z+uT*(.9+r.x*1.4),34.)-25.; o.p=vec3(T.x+z*.13,T.y,z); o.c=mix(cV,vec3(.35,.5,1.),r.y); if(r.z>.94){o.c=vec3(1.4);o.s=1.6;}
-    o.a=.6*smoothstep(-25.,-16.,z)*smoothstep(8.5,4.,z);
+    float z=mod(T.z+uT*(.9+r.x*1.4),34.)-25.; o.p=vec3(T.x+z*.13,T.y,z); o.c=mix(cM,vec3(.22,.92,.85),r.y); if(r.z>.94){o.c=vec3(1.5,1.6,1.5);o.s=1.6;}
+    o.a=.65*smoothstep(-25.,-16.,z)*smoothstep(8.5,4.,z);
   } else if(m==5){
     int k=int(T.x+.5); vec4 O=uOrb[k]; float f=fract(r.x+uT*.16*(.6+.8*r.y));
     vec3 q=mix(O.xyz,vec3(0),f); float w=sin(f*3.14159); q+=(r.yzw-.5)*.34*w; q.y+=w*.5*(r.y-.2); q.xz=rot(w*.35)*q.xz;
@@ -226,9 +226,15 @@ P shape(int m,vec4 T,vec4 r){
   } else if(m==6){
     vec3 q=T.xyz; q.y=mod(q.y-uT*(.12+.25*r.x),12.)-6.; q.x+=sin(uT*.4+r.y*30.)*.25; o.p=q; o.c=mix(vec3(.12,.3,.62),vec3(.5,.7,.95),r.z); o.a=.5*smoothstep(6.,4.,abs(q.y)); o.s=1.1+r.w*1.4; o.solid=1.;
   } else if(m==7){
-    int k=int(T.x+.5); float f=fract(r.x+uT*.14*(.7+.6*r.y)); vec3 A=uPc[0], B=k==0?uPc[1]:uPc[2]; vec3 M=mix(A,B,.5)+vec3(-.1,k==0?1.5:-1.4,.8);
-    vec3 q=mix(mix(A,M,f),mix(M,B,f),f); o.p=q+(r.yzw-.5)*(.16+.75*sin(f*3.14159)); o.c=mix(vec3(1.1,1.25,1.2),cM,smoothstep(0.,.5,f)); o.a=.8*smoothstep(0.,.08,f)*smoothstep(1.,.86,f);
-    if(r.w>.8){ o.p=T.yzw*vec3(1.2,1.,1.); o.c=cM; o.a=.25; }
+    /* Cracked-crystal embers drifting outward along the diagonal fracture & fading amber -> crimson */
+    float f=fract(r.x+uT*.11*(.55+.7*r.y));
+    vec3 dir=normalize(vec3(r.y-.5,r.z-.5,r.w-.5)+vec3(1e-4));
+    vec3 crack=vec3((r.z-.5)*1.4,(r.y-.5)*.7,(r.w-.5)*1.1);
+    o.p=crack+dir*(.25+f*3.8)+vec3(0.,-f*f*.9,0.);
+    o.c=mix(cG*1.15,cR,smoothstep(.1,.85,f));
+    if(r.w>.92){ o.c=vec3(1.5,.95,.55); o.s=1.5; }
+    o.a=.72*smoothstep(0.,.12,f)*smoothstep(1.,.72,f);
+    if(r.w>.82){ o.p=T.yzw*vec3(1.1,.9,1.1); o.c=mix(cG,cR,r.y); o.a=.24; }
   } else if(m==8){
     o.p.y=mod(T.y+uT*(.1+.2*r.x),10.)-5.; o.c=r.w<.12?cM:vec3(.75,.65,1.); o.a=.4*smoothstep(5.,3.5,abs(o.p.y));
     if(r.w<.12){ float y=mod(T.y+uT*(.8+r.x),9.)-3.; o.p=vec3(uLit.x+(r.y-.5)*.5,y,uLit.z+(r.z-.5)*.5); o.a=.9*smoothstep(-3.,-2.,y)*smoothstep(6.,3.,y); }

@@ -122,14 +122,16 @@ export default function CampaignDetails() {
     if (campStatus === 'frozen') {
       setScene('freeze', 0.22)
     } else if (campStatus === 'failed' || campStatus === 'cancelled') {
-      setScene('refund', 0.26)
+      setScene('refund', 0.16)
     } else if (campMsState === MS_IN_REVIEW) {
       setScene('vote', 0.24)
       setVoteMood(campApproveRatio, campVetoRatio)
     } else if (campStatus === 'completed') {
-      setScene('proof', 0.28)
+      setScene('next', 0.16)
+    } else if (campStatus === 'funded' || campStatus === 'successful') {
+      setScene('proof', 0.18)
     } else {
-      setScene('vault', 0.28)
+      setScene('vault', 0.24)
     }
   }, [campStatus, campMsState, campApproveRatio, campVetoRatio, campT1, campT2, setScene, setVoteMood, setTranches])
 

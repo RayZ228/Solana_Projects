@@ -103,7 +103,7 @@ export default function CampaignDetails() {
 
   // Sync the live 3D WebGL scene to this campaign's real on-chain state!
   const campStatus = campaign ? statusOf(campaign, now) : null
-  const campMsState = campaign?.milestoneState ?? 0
+  const campReviewActive = campaign ? campaign.milestoneState === MS_IN_REVIEW && now < campaign.reviewEndsAt : false
   const campApproveRatio = campaign && campaign.raised > 0 ? campaign.approveVotes / campaign.raised : 0
   const campVetoRatio = campaign && campaign.raised > 0 ? campaign.vetoVotes / campaign.raised : 0
   const campT1 = campaign ? campaign.tranche1Bps / 10_000 : 0.28
@@ -123,17 +123,17 @@ export default function CampaignDetails() {
       setScene('freeze', 0.22)
     } else if (campStatus === 'failed' || campStatus === 'cancelled') {
       setScene('refund', 0.16)
-    } else if (campMsState === MS_IN_REVIEW) {
+    } else if (campReviewActive) {
       setScene('vote', 0.24)
       setVoteMood(campApproveRatio, campVetoRatio)
     } else if (campStatus === 'completed') {
       setScene('next', 0.16)
     } else if (campStatus === 'funded' || campStatus === 'successful') {
-      setScene('proof', 0.18)
+      setScene('proof', 0.16)
     } else {
       setScene('vault', 0.24)
     }
-  }, [campStatus, campMsState, campApproveRatio, campVetoRatio, campT1, campT2, setScene, setVoteMood, setTranches])
+  }, [campStatus, campReviewActive, campApproveRatio, campVetoRatio, campT1, campT2, setScene, setVoteMood, setTranches])
 
   // Fire Slide 7 Glacial Ice Freeze animation when a campaign freezes live OR on first visit to a frozen campaign!
   useEffect(() => {

@@ -67,7 +67,7 @@ window.World = (() => {
     { id: 'vault', cam: [0, 1.0, 12.2], sh: [.26, 0], nsh: [0, .28], gem: [1], gs: [1.06], low: L('#08041c'), high: L('#210d5e'), glow: L('#6a35f0', .52), gp: [.25, 0], bloom: [.5], gain: [.92], neb: [.75] },
     { id: 'tranches', cam: [0, .35, 11.4], sh: [.34, 0], nsh: [0, .38], nd: [1.35], gs: [1.08], low: L('#03090f'), high: L('#062934'), glow: L('#0b7a72', .52), gp: [.38, 0], bloom: [.52], neb: [.82] },
     /* Successful / Funded — luminous emerald-mint sky & open energy gates */
-    { id: 'proof', cam: [-.2, .9, 9.8], look: [.5, 0, -5], sh: [.16, .02], nsh: [-.05, .3], nd: [1.25], low: L('#021613'), high: L('#074f40'), glow: L('#19f0a8', .56), gp: [.22, .12], bloom: [.54], neb: [.72], eBase: L('#093830', .9), eA: L('#19f0a8', 1.4), eB: L('#3ee0ff', 1.2) },
+    { id: 'proof', cam: [-.2, .9, 9.8], look: [.5, 0, -5], sh: [.16, .02], nsh: [-.05, .3], nd: [1.25], low: L('#021814'), high: L('#085c4a'), glow: L('#19f0a8', .66), gp: [.24, .12], bloom: [.56], neb: [.74], eBase: L('#093c34', .95), eA: L('#19f0a8', 1.5), eB: L('#3ee0ff', 1.25) },
     { id: 'vote', cam: [0, 1.1, 13.0], sh: [.28, 0], nsh: [0, .36], gem: [1], gs: [.84], low: L('#0b0412'), high: L('#2b0e40'), glow: L('#9a2fb0', .44), gp: [.3, 0], bloom: [.55], gain: [1.02] },
     /* Dark Arctic Sapphire base (smoothly blends to FREEZE_BRIGHT during the Slide 7 Freeze Splash) */
     { id: 'freeze', cam: [0, .7, 12.0], sh: [.33, 0], nsh: [0, .34], gem: [1], gs: [1.10], frost: [1], bolt: [.55], halo: L('#3f9cff', 1.1), core: L('#d8eeff', 1.3), low: L('#040c1e', 1.0), high: L('#0d2c5e', 1.25), glow: L('#4ea4ff', .6), gp: [.35, .1], stars: [.35], neb: [.55], tint: [.45, .18, .05], eBase: L('#235aa8', 1.0), eA: L('#9bd2ff', .9), eB: L('#3ee0ff', .8), eC: [.9, 1.0, 1.2], bloom: [.42], bth: [1.2], vig: [.58], gain: [.85], edge: [1.0] },
@@ -251,7 +251,7 @@ window.World = (() => {
       m.rotation.set(...rot); m.sp = sp; m.renderOrder = 9; scene.add(m); return m;
     });
 
-    const steel = new T.MeshStandardMaterial({ color: '#5a4f8a', metalness: 1, roughness: .28, envMap: env, envMapIntensity: 1.3 });
+    const steel = new T.MeshStandardMaterial({ color: '#3b7a78', metalness: 1, roughness: .26, envMap: env, envMapIntensity: 1.35 });
     W.gates = GATE.map((p, i) => {
       const g = new T.Group(); g.position.copy(p); g.rotation.y = -.12 - .05 * i;
       const f = new T.Mesh(new T.TorusGeometry(2.15, .16, 4, 6), steel); f.rotation.z = Math.PI / 6;

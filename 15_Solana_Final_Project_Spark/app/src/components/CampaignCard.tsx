@@ -4,6 +4,7 @@ import { Clock, ShieldCheck, Users } from 'lucide-react'
 import { categoryOf, coverFor, fmtSol, isActive, progressOf, shortAddr, statusOf, type Campaign } from '../lib/spark'
 import { useI18n, type TKey } from '../lib/i18n'
 import { fmtDuration, useNow } from '../lib/time'
+import { onSpotlightLeave, onSpotlightMove } from '../lib/spotlight'
 
 export function CampaignCard({ campaign }: { campaign: Campaign }) {
   const { t } = useI18n()
@@ -35,7 +36,12 @@ export function CampaignCard({ campaign }: { campaign: Campaign }) {
   const escrowPct = 100 - startPct
 
   return (
-    <Link to={`/campaign/${campaign.key}`} className="card ccard">
+    <Link
+      to={`/campaign/${campaign.key}`}
+      className="card ccard spotlight-card"
+      onMouseMove={(e) => onSpotlightMove(e, 3.6)}
+      onMouseLeave={onSpotlightLeave}
+    >
       <div className="ccard__media">
         <img
           src={imgSrc}

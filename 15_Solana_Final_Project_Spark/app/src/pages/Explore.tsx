@@ -6,22 +6,25 @@ import { useI18n, type TKey } from '../lib/i18n'
 import { CATEGORIES, fmtSol, progressOf, statusOf } from '../lib/spark'
 import { useNow } from '../lib/time'
 import { useScrollReveal } from '../lib/useReveal'
+import { onSpotlightLeave, onSpotlightMove } from '../lib/spotlight'
 import { CampaignCard } from '../components/CampaignCard'
+import { CountUp } from '../components/CountUp'
 import { useWorld } from '../components/SparkWorld'
 
 type StatusFilter = 'all' | 'live' | 'funded' | 'ended'
 type SortMode = 'trending' | 'newest' | 'ending' | 'most'
 
 export default function Explore() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { campaigns, contributions, loading, error, refresh } = useSpark()
-  const { setScene } = useWorld()
+  const { setScene, pulse } = useWorld()
   const now = useNow(15_000)
 
   const [catFilter, setCatFilter] = useState(-1)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [sortMode, setSortMode] = useState<SortMode>('trending')
+  const [zone, setZone] = useState<0 | 1 | 2>(0)
 
   const heroRef = useRef<HTMLElement | null>(null)
   const howRef = useRef<HTMLElement | null>(null)
@@ -37,10 +40,13 @@ export default function Explore() {
       const howTop = howRef.current?.getBoundingClientRect().top ?? 9999
       if (expTop < mid) {
         setScene('live', 0.44)
+        setZone(2)
       } else if (howTop < mid) {
         setScene('vault', 0.26)
+        setZone(1)
       } else {
         setScene('start', 0)
+        setZone(0)
       }
     }
     onScroll()
@@ -108,7 +114,11 @@ export default function Explore() {
               <p className="hero__subtitle">{t('hero.subtitle')}</p>
 
               <div className="hero__ctas">
-                <Link to="/create" className="btn btn--primary btn--lg">
+                <Link
+                  to="/create"
+                  className="btn btn--primary btn--lg"
+                  onMouseEnter={() => pulse('#a66bff', 0.32)}
+                >
                   <Sparkles size={17} />
                   {t('hero.ctaCreate')}
                 </Link>
@@ -135,21 +145,27 @@ export default function Explore() {
               <dl className="hero__figs">
                 <div>
                   <dt>
-                    {fmtSol(stats.totalRaised)}
+                    <CountUp value={stats.totalRaised} format={(n) => fmtSol(Math.round(n))} />
                     <small>SOL</small>
                   </dt>
                   <dd>{t('stats.raised')}</dd>
                 </div>
                 <div>
-                  <dt>{stats.count}</dt>
+                  <dt>
+                    <CountUp value={stats.count} />
+                  </dt>
                   <dd>{t('stats.campaigns')}</dd>
                 </div>
                 <div>
-                  <dt>{stats.uniqueBackers}</dt>
+                  <dt>
+                    <CountUp value={stats.uniqueBackers} />
+                  </dt>
                   <dd>{t('stats.backers')}</dd>
                 </div>
                 <div>
-                  <dt>{stats.rate}%</dt>
+                  <dt>
+                    <CountUp value={stats.rate} />%
+                  </dt>
                   <dd>{t('stats.success')}</dd>
                 </div>
               </dl>
@@ -175,7 +191,12 @@ export default function Explore() {
             </div>
           </div>
           <div className="steps">
-            <div className="card step reveal" style={{ ['--d' as string]: '0.06s' }}>
+            <div
+              className="card step spotlight-card reveal"
+              style={{ ['--d' as string]: '0.06s' }}
+              onMouseMove={(e) => onSpotlightMove(e, 3.2)}
+              onMouseLeave={onSpotlightLeave}
+            >
               <div className="step__num">01</div>
               <div className="step__icon">
                 <Calculator size={22} />
@@ -183,7 +204,12 @@ export default function Explore() {
               <h3>{t('how.s1t')}</h3>
               <p>{t('how.s1d')}</p>
             </div>
-            <div className="card step reveal" style={{ ['--d' as string]: '0.14s' }}>
+            <div
+              className="card step spotlight-card reveal"
+              style={{ ['--d' as string]: '0.14s' }}
+              onMouseMove={(e) => onSpotlightMove(e, 3.2)}
+              onMouseLeave={onSpotlightLeave}
+            >
               <div className="step__num">02</div>
               <div className="step__icon">
                 <Coins size={22} />
@@ -191,7 +217,12 @@ export default function Explore() {
               <h3>{t('how.s2t')}</h3>
               <p>{t('how.s2d')}</p>
             </div>
-            <div className="card step step--ok reveal" style={{ ['--d' as string]: '0.22s' }}>
+            <div
+              className="card step step--ok spotlight-card reveal"
+              style={{ ['--d' as string]: '0.22s' }}
+              onMouseMove={(e) => onSpotlightMove(e, 3.2)}
+              onMouseLeave={onSpotlightLeave}
+            >
               <div className="step__num">03</div>
               <div className="step__icon">
                 <Unlock size={22} />
@@ -199,7 +230,12 @@ export default function Explore() {
               <h3>{t('how.s3t')}</h3>
               <p>{t('how.s3d')}</p>
             </div>
-            <div className="card step step--refund reveal" style={{ ['--d' as string]: '0.30s' }}>
+            <div
+              className="card step step--refund spotlight-card reveal"
+              style={{ ['--d' as string]: '0.30s' }}
+              onMouseMove={(e) => onSpotlightMove(e, 3.2)}
+              onMouseLeave={onSpotlightLeave}
+            >
               <div className="step__num">04</div>
               <div className="step__icon">
                 <ShieldAlert size={22} />
@@ -321,6 +357,25 @@ export default function Explore() {
           )}
         </section>
       </div>
+
+      {/* Minimalist floating 3D scene scroll-indicator rail */}
+      <aside className="scene-rail" aria-label="3D Scenes">
+        {[
+          { id: 0 as const, label: lang === 'ru' ? 'Кристалл' : 'Crystal', el: heroRef },
+          { id: 1 as const, label: lang === 'ru' ? 'PDA-сейф' : 'PDA Vault', el: howRef },
+          { id: 2 as const, label: lang === 'ru' ? 'Кампании' : 'Campaigns', el: exploreRef },
+        ].map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`scene-rail__dot ${zone === item.id ? 'active' : ''}`}
+            onClick={() => item.el.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            aria-label={item.label}
+          >
+            <span>{item.label}</span>
+          </button>
+        ))}
+      </aside>
     </div>
   )
 }

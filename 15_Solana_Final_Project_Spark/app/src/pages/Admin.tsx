@@ -22,6 +22,8 @@ import { useSparkActions } from '../state/actions'
 import { useI18n } from '../lib/i18n'
 import { DEFAULT_FEE_BPS, MAX_FEE_BPS, explorerUrl, fmtSol, shortAddr, treasuryPda } from '../lib/spark'
 import { timeAgo } from '../lib/time'
+import { CountUp } from '../components/CountUp'
+import { useWorld } from '../components/SparkWorld'
 
 type SplitRow = {
   id: number
@@ -44,6 +46,7 @@ export default function Admin() {
   const { t } = useI18n()
   const { publicKey } = useWallet()
   const { treasury, loading } = useSpark()
+  const { pulse } = useWorld()
   const { initTreasury, updateTreasury, distributeFees, transferAdmin } = useSparkActions()
 
   const tPda = useMemo(() => treasuryPda(), [])
@@ -97,7 +100,8 @@ export default function Admin() {
     if (!publicKey) return
     setBusy(true)
     try {
-      await initTreasury(DEFAULT_FEE_BPS)
+      const sig = await initTreasury(DEFAULT_FEE_BPS)
+      if (sig) pulse('#19f0a8', 1.2)
     } finally {
       setBusy(false)
     }
@@ -110,7 +114,8 @@ export default function Admin() {
     if (!Number.isFinite(pct) || pct < 0 || pct * 100 > MAX_FEE_BPS) return
     setBusy(true)
     try {
-      await updateTreasury(Math.round(pct * 100), pausedInput)
+      const sig = await updateTreasury(Math.round(pct * 100), pausedInput)
+      if (sig) pulse('#a66bff', 0.9)
     } finally {
       setBusy(false)
     }
@@ -154,7 +159,10 @@ export default function Admin() {
     setBusy(true)
     try {
       const sig = await distributeFees(targets)
-      if (sig) setTotalSol('')
+      if (sig) {
+        setTotalSol('')
+        pulse('#19f0a8', 1.35)
+      }
     } finally {
       setBusy(false)
     }
@@ -237,21 +245,21 @@ export default function Admin() {
             <div className="dash-stats">
               <div className="card stat">
                 <div className="stat__value" style={{ color: 'var(--mint)' }}>
-                  {fmtSol(treasury.availableFees, 4)}
+                  <CountUp value={treasury.availableFees} format={(n) => fmtSol(Math.round(n), 4)} />
                   <small>SOL</small>
                 </div>
                 <div className="stat__label">{t('admin.available')}</div>
               </div>
               <div className="card stat">
                 <div className="stat__value gradient-text">
-                  {fmtSol(treasury.totalCollected, 4)}
+                  <CountUp value={treasury.totalCollected} format={(n) => fmtSol(Math.round(n), 4)} />
                   <small>SOL</small>
                 </div>
                 <div className="stat__label">{t('admin.collected')}</div>
               </div>
               <div className="card stat">
                 <div className="stat__value">
-                  {fmtSol(treasury.totalWithdrawn, 4)}
+                  <CountUp value={treasury.totalWithdrawn} format={(n) => fmtSol(Math.round(n), 4)} />
                   <small>SOL</small>
                 </div>
                 <div className="stat__label">{t('admin.withdrawn')}</div>

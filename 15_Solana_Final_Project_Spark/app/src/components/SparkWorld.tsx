@@ -36,6 +36,10 @@ type WorldGlobal = {
   setTranches: (t1: number, t2: number) => void
   setDim: (dim: number) => void
   setVoteMood: (approveFrac: number, vetoFrac: number) => void
+  setFrostPreview: (v: number) => void
+  pulse: (hex?: string, power?: number) => void
+  fire: (attackIndex: number) => void
+  onattack?: ((attackIndex: number) => void) | null
   hold?: boolean
 }
 
@@ -57,6 +61,10 @@ type WorldCtx = {
   setTranches: (t1Frac: number, t2Frac: number) => void
   setDim: (dim: number) => void
   setVoteMood: (approveFrac: number, vetoFrac: number) => void
+  setFrostPreview: (v: number) => void
+  pulse: (hex?: string, power?: number) => void
+  fireAttack: (attackIndex: number) => void
+  onAttack: (cb: ((attackIndex: number) => void) | null) => void
   togglePause: () => void
   replayIntro: () => void
   dismissIntro: () => void
@@ -114,6 +122,7 @@ function ensureWorldScripts(): Promise<WorldGlobal | null> {
 function defaultSceneForPath(pathname: string): { scene: SceneName; dim: number } {
   if (pathname === '/') return { scene: 'start', dim: 0 }
   if (pathname.startsWith('/create')) return { scene: 'tranches', dim: 0.16 }
+  if (pathname.startsWith('/security')) return { scene: 'security', dim: 0.08 }
   if (pathname.startsWith('/admin')) return { scene: 'treasury', dim: 0.2 }
   if (pathname.startsWith('/dashboard')) return { scene: 'network', dim: 0.28 }
   if (pathname.startsWith('/campaign/')) return { scene: 'vault', dim: 0.3 }
@@ -162,6 +171,13 @@ export function SparkWorldProvider({ children }: { children: ReactNode }) {
     freezeSplash: false,
   })
 
+  const attackCbRef = useRef<((attackIndex: number) => void) | null>(null)
+
+  // Reset hover frost preview when changing route
+  useEffect(() => {
+    window.World?.setFrostPreview(0)
+  }, [pathname])
+
   // Lock page scroll while a full-screen cinematic overlay (Intro or Freeze Splash) is open.
   useEffect(() => {
     const locked = introOpen || freezeInfo !== null
@@ -209,6 +225,7 @@ export function SparkWorldProvider({ children }: { children: ReactNode }) {
           .init(canvasRef.current)
           .then(() => {
             if (!cancelled) {
+              world.onattack = (idx: number) => attackCbRef.current?.(idx)
               setReady(true)
               // If Freeze Splash was requested before WebGL finished warming, fire it now!
               if (desiredRef.current.freezeSplash) {
@@ -264,6 +281,25 @@ export function SparkWorldProvider({ children }: { children: ReactNode }) {
     desiredRef.current.y = approveFrac
     desiredRef.current.n = vetoFrac
     window.World?.setVoteMood(approveFrac, vetoFrac)
+  }, [])
+
+  const setFrostPreview = useCallback((v: number) => {
+    window.World?.setFrostPreview(v)
+  }, [])
+
+  const pulse = useCallback((hex?: string, power?: number) => {
+    window.World?.pulse(hex, power)
+  }, [])
+
+  const fireAttack = useCallback((idx: number) => {
+    window.World?.fire(idx)
+  }, [])
+
+  const onAttack = useCallback((cb: ((attackIndex: number) => void) | null) => {
+    attackCbRef.current = cb
+    if (window.World) {
+      window.World.onattack = cb ? (idx: number) => attackCbRef.current?.(idx) : null
+    }
   }, [])
 
   const togglePause = useCallback(() => {
@@ -340,6 +376,10 @@ export function SparkWorldProvider({ children }: { children: ReactNode }) {
       setTranches,
       setDim,
       setVoteMood,
+      setFrostPreview,
+      pulse,
+      fireAttack,
+      onAttack,
       togglePause,
       replayIntro,
       dismissIntro,
@@ -356,6 +396,10 @@ export function SparkWorldProvider({ children }: { children: ReactNode }) {
       setTranches,
       setDim,
       setVoteMood,
+      setFrostPreview,
+      pulse,
+      fireAttack,
+      onAttack,
       togglePause,
       replayIntro,
       dismissIntro,
@@ -390,6 +434,10 @@ export function useWorld() {
       setTranches: () => {},
       setDim: () => {},
       setVoteMood: () => {},
+      setFrostPreview: () => {},
+      pulse: () => {},
+      fireAttack: () => {},
+      onAttack: () => {},
       togglePause: () => {},
       replayIntro: () => {},
       dismissIntro: () => {},

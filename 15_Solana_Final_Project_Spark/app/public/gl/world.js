@@ -87,7 +87,10 @@ window.World = (() => {
     dim: 0, dimNow: 0,
     intro: 0, introNow: 0,
     freezeFull: 0, freezeFullNow: 0,
+    frostPrev: 0, frostPrevNow: 0,
+    pulse: 0, pulseSpin: 0,
   };
+  const pulseCol = new V3(0.45, 1.8, 1.3);
   const w = i => S.from === S.to ? +(S.to === i) : (S.to === i ? S.e : 0) + (S.from === i ? 1 - S.e : 0);
   const age = new Float32Array(N);
 
@@ -362,6 +365,9 @@ window.World = (() => {
     S.dimNow += (S.dim - S.dimNow) * (1 - Math.exp(-dt * 4));
     S.introNow += (S.intro - S.introNow) * (1 - Math.exp(-dt * 3.6));
     S.freezeFullNow += (S.freezeFull - S.freezeFullNow) * (1 - Math.exp(-dt * 3.8));
+    S.frostPrevNow += (S.frostPrev - S.frostPrevNow) * (1 - Math.exp(-dt * 6.5));
+    S.pulse *= Math.exp(-dt * 3.2);
+    S.pulseSpin *= Math.exp(-dt * 2.6);
 
     if (S.t >= 1 && S.target !== S.to) { S.from = S.to; S.to = S.target; S.t = 0; age[S.to] = 0; }
     const transDur = S.to === I.freeze && S.freezeFull > .5 ? 2.1 : 1.55;
@@ -450,18 +456,29 @@ window.World = (() => {
 
     cutsNow[0] += (cuts[0] - cutsNow[0]) * (1 - Math.exp(-dt * 6));
     cutsNow[1] += (cuts[1] - cutsNow[1]) * (1 - Math.exp(-dt * 6));
-    spin.g += dt * slow * (.26 + punch * 2.0); const sway = Math.sin(S.time * .6) * .16;
+    spin.g += dt * slow * (.26 + punch * 2.0 + S.pulseSpin); const sway = Math.sin(S.time * .6) * .16;
     const split = (S.from === I.vault || S.from === I.start) && S.to === I.tranches ? 1 : S.from === I.tranches && (S.to === I.vault || S.to === I.start) ? -1 : 0;
     const hv = split === 1 ? e : split === -1 ? 1 - e : 0;
-    let gs = C.gs[0] * sm(0, 1, C.gem[0]) * (.6 + .4 * sm(.1, .8, S.born));
+    let gs = C.gs[0] * sm(0, 1, C.gem[0]) * (.6 + .4 * sm(.1, .8, S.born)) * (1 + S.pulse * .06);
     if (split) gs = hv < .32 ? mix(SC[S.from === I.tranches ? S.to : S.from].gs[0], 1.08, hv / .32) : 0;
     const G = W.gem; G.visible = gs > .01;
     if (G.visible) {
       G.scale.setScalar(gs); G.position.fromArray(C.gpos); G.position.y += Math.sin(S.time * .7) * .06;
       G.rotation.set(.05 * Math.sin(S.time * .4), spin.g, .07 * Math.sin(S.time * .31));
-      const u = G.u; u.uTint.value.fromArray(C.tint); u.uHalo.value.fromArray(C.halo); u.uCore.value.fromArray(C.core);
-      u.uBolt.value = C.bolt[0] * (1 + .10 * Math.sin(S.time * 7) * Math.sin(S.time * 3.1)) * sm(.05, .5, S.born) + (split ? sm(.1, .32, hv) * 1.5 : 0);
-      u.uFrost.value = C.frost[0]; u.uAlpha.value = 1; gemUpdate(G, sway);
+      const u = G.u;
+      u.uTint.value.fromArray(C.tint);
+      u.uHalo.value.fromArray(C.halo);
+      u.uCore.value.fromArray(C.core);
+      if (S.frostPrevNow > .01) {
+        u.uHalo.value.lerp(tmp.set(.25, .62, 1.15), S.frostPrevNow * .75);
+        u.uCore.value.lerp(tmp.set(.85, .96, 1.25), S.frostPrevNow * .75);
+      }
+      if (S.pulse > .01) {
+        u.uHalo.value.lerp(pulseCol, Math.min(1, S.pulse * .75));
+      }
+      u.uBolt.value = C.bolt[0] * (1 + .10 * Math.sin(S.time * 7) * Math.sin(S.time * 3.1) + S.pulse * 1.45) * sm(.05, .5, S.born) + (split ? sm(.1, .32, hv) * 1.5 : 0);
+      u.uFrost.value = clamp(C.frost[0] + S.frostPrevNow * .78, 0, 1);
+      u.uAlpha.value = 1; gemUpdate(G, sway);
     }
 
     W.pc.forEach((m, k) => {
@@ -485,8 +502,8 @@ window.World = (() => {
 
     const u = W.swarm.u;
     u.uA.value = S.from; u.uB.value = S.to; u.uM.value = S.t;
-    u.uPx.value = vh * dpr * .0076 / Math.tan(camera.fov * Math.PI / 360) * (narrow ? 1.15 : 1);
-    u.uBorn.value = S.calm ? 1 : S.born; u.uGain.value = C.gain[0] * .62; u.uSide.value = camera.aspect;
+    u.uPx.value = vh * dpr * .0076 / Math.tan(camera.fov * Math.PI / 360) * (narrow ? 1.15 : 1) * (1 + S.pulse * .22);
+    u.uBorn.value = S.calm ? 1 : S.born; u.uGain.value = C.gain[0] * (.62 + S.pulse * .25); u.uSide.value = camera.aspect;
     u.uMouse.value.set(mouse.tx || 9, mouse.ty || 9);
     { const c = [0, 1, 2].map(k => pieceState(I.tranches, k).tag[1]); u.uTy.value.set(...c); u.uPc.value[0].copy(PEOPLE.src); u.uPc.value[1].copy(PEOPLE.a); u.uPc.value[2].copy(PEOPLE.b); HUB.forEach((h, i) => u.uHub.value[i].copy(h)); }
 
@@ -516,22 +533,29 @@ window.World = (() => {
 
     kick *= Math.exp(-dt * 5);
     const f = fin.uniforms;
-    f.uT.value = S.time; f.uAspect.value = camera.aspect; f.uWarp.value = punch * .82 + kick * .05;
+    f.uT.value = S.time; f.uAspect.value = camera.aspect; f.uWarp.value = punch * .82 + kick * .05 + S.pulse * .12;
     const fz = w(I.freeze);
     const frostStrength = mix(narrow ? .42 : .52, narrow ? .72 : 1.0, S.freezeFullNow);
-    f.uFreeze.value = sm(.3, 1, fz) * frostStrength;
+    f.uFreeze.value = clamp(sm(.3, 1, fz) * frostStrength + S.frostPrevNow * .34, 0, 1);
     f.uVig.value = C.vig[0];
     const freezeFlash = S.to === I.freeze && S.t < 1 ? Math.exp(-((S.t - .52) ** 2) * 60) : 0;
     const splitFlash = split ? Math.exp(-((hv - .32) ** 2) * 260) * .45 : 0;
     const bornFlash = S.intro > .5 && S.born < 1 ? Math.max(0, 1 - Math.abs(S.born - .2) * 9) * .55 : 0;
-    f.uFlash.value = (freezeFlash + splitFlash) * (S.calm ? 0 : 1.4) + bornFlash * (S.calm ? 0 : 1);
+    const pulseFlash = S.pulse * .34;
+    if (S.pulse > .05 && freezeFlash < .05) f.uFlashC.value.copy(pulseCol);
+    else f.uFlashC.value.set(1.6, 1.8, 2.2);
+    f.uFlash.value = (freezeFlash + splitFlash) * (S.calm ? 0 : 1.4) + (bornFlash + pulseFlash) * (S.calm ? 0 : 1);
     const effDim = S.dimNow * (1 - Math.max(introW, fzW));
     f.uFade.value = sm(0, .09, S.born) * (1 - effDim * .62);
     f.uSh.value.fromArray(C.shade); f.uSd.value.fromArray(C.sd).multiplyScalar(sm(.25, .8, S.born)); f.uTop.value = 0;
-    bloom.strength = C.bloom[0] * .24 + punch * .05; bloom.threshold = C.bth[0]; bloom.radius = .72;
+    bloom.strength = C.bloom[0] * .24 + punch * .05 + S.pulse * .12; bloom.threshold = C.bth[0]; bloom.radius = .72;
   }
 
-  function fire(k) { shot.k = k; shot.t = 0; shot.last = k; }
+  function fire(k) {
+    k = ((Math.floor(k) % 7) + 7) % 7;
+    shot.k = k; shot.t = 0; shot.last = k;
+    if (api.onattack) api.onattack(k);
+  }
 
   function resize() {
     if (!renderer || !composer) return;
@@ -670,7 +694,20 @@ window.World = (() => {
       for (let i = 0; i < yesCount && i < 24; i++) votes[i] = 1;
       for (let i = 0; i < noCount && yesCount + i < 24; i++) votes[23 - i] = -1;
     },
+    setFrostPreview(v) {
+      S.frostPrev = clamp(v, 0, 1);
+    },
+    pulse(hex, power) {
+      if (S.calm) return;
+      const p = clamp(power == null ? 1 : power, 0.1, 1.8);
+      if (hex) { const c = L(hex, 1.5); pulseCol.set(c[0], c[1], c[2]); }
+      else pulseCol.set(0.35, 1.8, 1.35);
+      S.pulse = Math.max(S.pulse, p);
+      S.pulseSpin = Math.min(4.5, S.pulseSpin + p * 2.4);
+      kick = Math.max(kick, p * .45);
+    },
     fire,
+    onattack: null,
   };
   return api;
 })();

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useConnection, useWallet } from '@solana/wallet-adapter-react'
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui'
-import { AlertTriangle, ExternalLink, Landmark, Menu, Pause, Play, Sparkles, Wallet, X } from 'lucide-react'
+import { AlertTriangle, ExternalLink, Landmark, Menu, Pause, Play, Shield, Sparkles, Wallet, X } from 'lucide-react'
 
 import { useI18n } from './lib/i18n'
 import { PROGRAM_ID, explorerUrl, fmtSol, shortAddr } from './lib/spark'
@@ -13,6 +13,7 @@ import Explore from './pages/Explore'
 import CreateCampaign from './pages/CreateCampaign'
 import CampaignDetails from './pages/CampaignDetails'
 import Dashboard from './pages/Dashboard'
+import Security from './pages/Security'
 import Admin from './pages/Admin'
 
 function NotFound() {
@@ -96,6 +97,10 @@ function Layout({ children }: { children: React.ReactNode }) {
             </NavLink>
             <NavLink to="/dashboard" className="nav__link" onClick={() => setMenuOpen(false)}>
               {t('nav.dashboard')}
+            </NavLink>
+            <NavLink to="/security" className="nav__link" onClick={() => setMenuOpen(false)}>
+              <Shield size={14} style={{ flexShrink: 0 }} />
+              <span>{t('nav.security')}</span>
             </NavLink>
             <NavLink to="/admin" className="nav__link" onClick={() => setMenuOpen(false)}>
               <Landmark size={14} style={{ flexShrink: 0 }} />
@@ -202,6 +207,7 @@ function App() {
         <Route path="/" element={<Explore />} />
         <Route path="/create" element={<CreateCampaign />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/security" element={<Security />} />
         <Route path="/admin" element={<Admin />} />
         <Route path="/campaign/:id" element={<CampaignDetails />} />
         <Route path="*" element={<NotFound />} />

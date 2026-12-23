@@ -66,7 +66,7 @@ export default function CampaignDetails() {
   const toast = useToast()
   const { publicKey } = useWallet()
   const { campaigns, contributions, treasury, loading } = useSpark()
-  const { setScene, setVoteMood, setTranches, triggerFreezeSplash } = useWorld()
+  const { setScene, setVoteMood, setTranches, setFrostPreview, pulse, triggerFreezeSplash } = useWorld()
   const { donate, withdraw, submitMilestoneProof, voteMilestone, freezeCampaign, cancel, close, postUpdate, refund } =
     useSparkActions()
   const now = useNow(1000)
@@ -229,6 +229,7 @@ export default function CampaignDetails() {
       if (sig) {
         setAmount('')
         setMessage('')
+        pulse('#19f0a8', 1.15)
         confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } })
       }
     } finally {
@@ -241,7 +242,10 @@ export default function CampaignDetails() {
     setBusy(true)
     try {
       const sig = await withdraw(campaign)
-      if (sig) confetti({ particleCount: 50, spread: 50, origin: { y: 0.7 } })
+      if (sig) {
+        pulse('#19f0a8', 1.35)
+        confetti({ particleCount: 50, spread: 50, origin: { y: 0.7 } })
+      }
     } finally {
       setBusy(false)
     }
@@ -256,6 +260,7 @@ export default function CampaignDetails() {
       if (sig) {
         setProofSummary('')
         setProofUrl('')
+        pulse('#a66bff', 0.95)
       }
     } finally {
       setBusy(false)
@@ -265,8 +270,11 @@ export default function CampaignDetails() {
   const handleVote = async (approve: boolean) => {
     if (!publicKey) return
     setBusy(true)
+    setFrostPreview(0)
     const willTriggerFreeze =
       !approve && !!myContribution && (campaign.vetoVotes + myContribution.amount) * 2 > campaign.raised
+    const willUnlockApprove =
+      approve && !!myContribution && (campaign.approveVotes + myContribution.amount) * 2 > campaign.raised
     try {
       const sig = await voteMilestone(campaign, approve)
       if (sig && willTriggerFreeze) {
@@ -278,6 +286,12 @@ export default function CampaignDetails() {
           protectedPct,
           reason: 'veto',
         })
+      } else if (sig && approve) {
+        pulse('#19f0a8', willUnlockApprove ? 1.45 : 1.0)
+        if (willUnlockApprove) {
+          setScene('proof', 0.22)
+          confetti({ particleCount: 65, spread: 65, origin: { y: 0.7 } })
+        }
       }
     } finally {
       setBusy(false)
@@ -287,6 +301,7 @@ export default function CampaignDetails() {
   const handleFreeze = async () => {
     if (!publicKey) return
     setBusy(true)
+    setFrostPreview(0)
     try {
       const sig = await freezeCampaign(campaign)
       if (sig) {
@@ -308,7 +323,8 @@ export default function CampaignDetails() {
     if (!publicKey || !myContribution) return
     setBusy(true)
     try {
-      await refund(campaign)
+      const sig = await refund(campaign)
+      if (sig) pulse('#3ee0ff', 1.1)
     } finally {
       setBusy(false)
     }
@@ -459,11 +475,24 @@ export default function CampaignDetails() {
               <div style={{ marginTop: 8 }}>
                 {canVote ? (
                   <div className="vote-actions">
-                    <button type="button" className="btn btn--success btn--sm" onClick={() => handleVote(true)} disabled={busy}>
+                    <button
+                      type="button"
+                      className="btn btn--success btn--sm"
+                      onClick={() => handleVote(true)}
+                      onMouseEnter={() => pulse('#19f0a8', 0.25)}
+                      disabled={busy}
+                    >
                       <ThumbsUp size={14} />
                       {t('ms.approveBtn')}
                     </button>
-                    <button type="button" className="btn btn--danger btn--sm" onClick={() => handleVote(false)} disabled={busy}>
+                    <button
+                      type="button"
+                      className="btn btn--danger btn--sm"
+                      onClick={() => handleVote(false)}
+                      onMouseEnter={() => setFrostPreview(0.9)}
+                      onMouseLeave={() => setFrostPreview(0)}
+                      disabled={busy}
+                    >
                       <Flag size={14} />
                       {t('ms.vetoBtn')}
                     </button>
@@ -684,7 +713,14 @@ export default function CampaignDetails() {
                   </div>
 
                   {canFreeze && (
-                    <button type="button" onClick={handleFreeze} disabled={busy} className="btn btn--danger btn--block">
+                    <button
+                      type="button"
+                      onClick={handleFreeze}
+                      onMouseEnter={() => setFrostPreview(0.95)}
+                      onMouseLeave={() => setFrostPreview(0)}
+                      disabled={busy}
+                      className="btn btn--danger btn--block"
+                    >
                       <ShieldAlert size={16} />
                       {t('ms.freezeBtn')}
                     </button>

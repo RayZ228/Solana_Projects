@@ -8,6 +8,7 @@ import { useI18n } from '../lib/i18n'
 import { estimatedRefund, fmtSol, isRefundable, withdrawable } from '../lib/spark'
 import { useNow } from '../lib/time'
 import { CampaignCard } from '../components/CampaignCard'
+import { CountUp } from '../components/CountUp'
 import { SeedButton } from '../components/SeedButton'
 
 export default function Dashboard() {
@@ -92,28 +93,28 @@ export default function Dashboard() {
         <div className="dash-stats">
           <div className="card stat">
             <div className="stat__value">
-              {fmtSol(dashStats.raisedByMe)}
+              <CountUp value={dashStats.raisedByMe} format={(n) => fmtSol(Math.round(n))} />
               <small>SOL</small>
             </div>
             <div className="stat__label">{t('dash.raisedByMe')}</div>
           </div>
           <div className="card stat">
             <div className="stat__value">
-              {fmtSol(dashStats.totalBacked)}
+              <CountUp value={dashStats.totalBacked} format={(n) => fmtSol(Math.round(n))} />
               <small>SOL</small>
             </div>
             <div className="stat__label">{t('dash.totalBacked')}</div>
           </div>
           <div className="card stat">
             <div className="stat__value" style={{ color: dashStats.availWithdraw > 0 ? 'var(--mint)' : undefined }}>
-              {fmtSol(dashStats.availWithdraw)}
+              <CountUp value={dashStats.availWithdraw} format={(n) => fmtSol(Math.round(n))} />
               <small>SOL</small>
             </div>
             <div className="stat__label">{t('dash.withdrawable')}</div>
           </div>
           <div className="card stat">
             <div className="stat__value" style={{ color: dashStats.availRefund > 0 ? 'var(--amber)' : undefined }}>
-              {fmtSol(dashStats.availRefund)}
+              <CountUp value={dashStats.availRefund} format={(n) => fmtSol(Math.round(n))} />
               <small>SOL</small>
             </div>
             <div className="stat__label">{t('dash.refundable')}</div>

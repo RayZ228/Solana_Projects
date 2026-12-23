@@ -2421,12 +2421,12 @@ main {
     grid-template-columns: repeat(2, 1fr);
   }
 }
-@media (max-width: 1120px) {
+@media (max-width: 1200px) {
   .net-pill {
     display: none;
   }
 }
-@media (max-width: 960px) {
+@media (max-width: 1040px) {
   .nav__links {
     display: none;
   }
@@ -3026,5 +3026,278 @@ body.overlay-lock {
   .cine-freeze__block {
     width: 100%;
     max-width: 600px;
+  }
+}
+
+/* ==========================================================================
+   3D Spotlight Tilt Cards, Scene Scroll Rail & Dedicated /security Page
+   ========================================================================== */
+.spotlight-card {
+  position: relative;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition:
+    transform 0.32s var(--ease),
+    box-shadow 0.35s var(--ease),
+    border-color 0.25s;
+  will-change: transform;
+}
+.spotlight-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(166, 107, 255, 0.22),
+    rgba(25, 240, 168, 0.08) 42%,
+    transparent 70%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s var(--ease);
+  z-index: 2;
+}
+.spotlight-card:hover::before {
+  opacity: 1;
+}
+.spotlight-card:hover {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-5px);
+}
+
+/* Floating 3D Scene Scroll Indicator Rail (Explore desktop) */
+.scene-rail {
+  position: fixed;
+  right: 22px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+.scene-rail__dot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 10px 5px 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: color 0.25s, background 0.25s, border-color 0.25s;
+}
+.scene-rail__dot::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+  transition: transform 0.3s var(--ease), background 0.25s, box-shadow 0.25s;
+}
+.scene-rail__dot span {
+  opacity: 0;
+  transform: translateX(6px);
+  transition: opacity 0.25s, transform 0.25s var(--ease);
+  white-space: nowrap;
+}
+.scene-rail__dot:hover,
+.scene-rail__dot.active {
+  color: var(--ink);
+  background: rgba(9, 7, 18, 0.62);
+  border-color: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px);
+}
+.scene-rail__dot:hover span,
+.scene-rail__dot.active span {
+  opacity: 1;
+  transform: none;
+}
+.scene-rail__dot.active::after {
+  background: var(--mint);
+  transform: scale(1.25);
+  box-shadow: 0 0 12px rgba(25, 240, 168, 0.85);
+}
+@media (max-width: 1220px) {
+  .scene-rail {
+    display: none;
+  }
+}
+
+/* Dedicated /security — 7 Attacks Shield Page */
+.sec-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 620px) minmax(0, 1fr);
+  gap: 36px;
+  align-items: end;
+  min-height: calc(100vh - var(--nav-h) - 80px);
+}
+.sec-left {
+  display: flex;
+  flex-direction: column;
+}
+.sec-title {
+  font-size: clamp(32px, 4.2vw, 60px);
+  font-weight: 650;
+  font-variation-settings: 'SHRP' 100;
+  letter-spacing: -0.044em;
+  line-height: 1.02;
+  animation: deckRise 0.85s var(--ease) both;
+}
+.sec-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  margin-top: 20px;
+}
+.sec-telemetry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.sec-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  background: rgba(9, 7, 18, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px);
+  color: var(--dim);
+}
+.sec-pill--red {
+  border-color: rgba(255, 93, 115, 0.34);
+  color: #ffb3be;
+}
+.sec-pill--red svg {
+  color: var(--red);
+}
+.sec-pill--mint {
+  border-color: rgba(25, 240, 168, 0.28);
+  color: #b8ffe6;
+}
+.sec-pill--mint svg {
+  color: var(--mint);
+}
+.sec-list {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(9, 7, 18, 0.62);
+  backdrop-filter: blur(20px);
+}
+.sec-list li + li {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.sec-list button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 13px 16px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: background 0.32s var(--ease);
+}
+.sec-list button:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.sec-list li.hit button {
+  background: linear-gradient(90deg, rgba(255, 61, 94, 0.32), rgba(255, 61, 94, 0.04));
+}
+.sec-list__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14.5px;
+}
+.sec-list__head b {
+  font-weight: 620;
+  color: var(--ink);
+}
+.sec-list__num {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.sec-list li.hit .sec-list__num {
+  color: #ff8fa0;
+}
+.sec-list__icon {
+  margin-left: auto;
+  color: var(--text-3);
+  opacity: 0.55;
+  transition: opacity 0.2s, color 0.2s, transform 0.25s var(--ease);
+}
+.sec-list button:hover .sec-list__icon,
+.sec-list li.hit .sec-list__icon {
+  opacity: 1;
+  color: var(--red);
+  transform: scale(1.15);
+}
+.sec-list__desc {
+  font-size: 12.8px;
+  color: var(--dim);
+  padding-left: 28px;
+  line-height: 1.4;
+}
+.sec-inspector {
+  margin-top: 16px;
+  padding: 18px 20px;
+}
+.sec-inspector__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sec-code {
+  display: block;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(25, 240, 168, 0.22);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: #8dffd8;
+  overflow-x: auto;
+}
+.sec-stage-caption {
+  justify-self: end;
+  align-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(9, 7, 18, 0.62);
+  border: 1px solid rgba(255, 93, 115, 0.3);
+  backdrop-filter: blur(14px);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--dim);
+}
+@media (max-width: 1080px) {
+  .sec-grid {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+  .sec-stage-caption {
+    display: none;
   }
 }

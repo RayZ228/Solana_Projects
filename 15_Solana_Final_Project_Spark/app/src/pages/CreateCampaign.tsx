@@ -18,7 +18,7 @@ export default function CreateCampaign() {
   const { t, lang } = useI18n()
   const { createCampaign } = useSparkActions()
   const { publicKey } = useWallet()
-  const { setTranches } = useWorld()
+  const { setTranches, pulse } = useWorld()
   const navigate = useNavigate()
 
   const [title, setTitle] = useState('')
@@ -91,6 +91,7 @@ export default function CreateCampaign() {
         deadline: nowSec() + duration,
       })
       if (created) {
+        pulse('#19f0a8', 1.2)
         navigate(`/campaign/${created.toBase58()}`)
       }
     } finally {

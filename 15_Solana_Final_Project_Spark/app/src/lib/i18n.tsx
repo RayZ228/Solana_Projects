@@ -6,6 +6,7 @@ const en = {
   'nav.explore': 'Explore',
   'nav.create': 'Create',
   'nav.dashboard': 'Dashboard',
+  'nav.security': 'Shield',
   'nav.admin': 'Treasury',
   'nav.how': 'How it works',
 
@@ -378,6 +379,7 @@ const ru: Dict = {
   'nav.explore': 'Кампании',
   'nav.create': 'Создать',
   'nav.dashboard': 'Кабинет',
+  'nav.security': 'Щит',
   'nav.admin': 'Казна',
   'nav.how': 'Как это работает',
 

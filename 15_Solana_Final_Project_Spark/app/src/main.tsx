@@ -16,21 +16,21 @@ import { SparkWorldProvider } from './components/SparkWorld.tsx'
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <SparkWorldProvider>
-        <ConnectionProvider endpoint={RPC_URL}>
-          <WalletProvider wallets={[]} autoConnect>
-            <WalletModalProvider>
-              <I18nProvider>
+      <ConnectionProvider endpoint={RPC_URL}>
+        <WalletProvider wallets={[]} autoConnect>
+          <WalletModalProvider>
+            <I18nProvider>
+              <SparkWorldProvider>
                 <ToastProvider>
                   <SparkProvider>
                     <App />
                   </SparkProvider>
                 </ToastProvider>
-              </I18nProvider>
-            </WalletModalProvider>
-          </WalletProvider>
-        </ConnectionProvider>
-      </SparkWorldProvider>
+              </SparkWorldProvider>
+            </I18nProvider>
+          </WalletModalProvider>
+        </WalletProvider>
+      </ConnectionProvider>
     </BrowserRouter>
   </StrictMode>,
 )

@@ -2761,3 +2761,270 @@ main {
     display: none;
   }
 }
+
+/* ==========================================================================
+   Cinematic Overlays — Slide 1 Intro & Slide 7 Glacial Ice Freeze
+   ========================================================================== */
+body.overlay-lock {
+  overflow: hidden;
+}
+.layout {
+  transition: opacity 0.65s var(--ease), transform 0.65s var(--ease);
+}
+.layout--cine {
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.btn--ice {
+  background: rgba(111, 180, 255, 0.14);
+  border-color: rgba(111, 180, 255, 0.36);
+  color: #bfe2ff;
+  align-self: flex-start;
+}
+.btn--ice:hover {
+  background: rgba(111, 180, 255, 0.24);
+  border-color: rgba(169, 216, 255, 0.6);
+  color: #ffffff;
+  box-shadow: 0 8px 30px rgba(78, 164, 255, 0.32);
+}
+
+.cine-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  padding: clamp(22px, 3vh, 36px) clamp(20px, 5vw, 104px) clamp(28px, 6vh, 72px);
+  transition: opacity 0.45s var(--ease), transform 0.55s var(--ease), filter 0.45s var(--ease);
+}
+.cine-overlay.is-exiting {
+  opacity: 0;
+  transform: scale(1.025);
+  filter: blur(8px);
+  pointer-events: none;
+}
+
+/* ---------- Slide 1: Full-Screen Intro ---------- */
+.cine-overlay--intro {
+  grid-template-rows: auto 1fr auto;
+  align-items: end;
+}
+.cine-header {
+  grid-row: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+.cine-header__tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cine-skip {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(7, 6, 13, 0.42);
+  backdrop-filter: blur(12px);
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.cine-skip:hover {
+  background: var(--fill);
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+
+.cine-intro__block {
+  grid-row: 3;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 40fr) minmax(0, 22fr) minmax(0, 38fr);
+  align-items: end;
+  gap: 14px 28px;
+}
+.cine-intro__block h1 {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  font-size: clamp(30px, min(3.7vw, 6.8vh), 72px);
+  font-weight: 640;
+  font-variation-settings: 'SHRP' 100;
+  letter-spacing: -0.042em;
+  line-height: 1.02;
+  color: var(--ink);
+  opacity: 0;
+  transform: translateY(26px);
+  filter: blur(12px);
+}
+.cine-intro__block p {
+  grid-column: 3;
+  grid-row: 1;
+  font-size: clamp(15.5px, 1.1vw, 19px);
+  line-height: 1.5;
+  color: var(--ink);
+  max-width: 34em;
+  opacity: 0;
+  transform: translateY(24px);
+}
+.cine-intro__row {
+  grid-column: 3;
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: 8px;
+  opacity: 0;
+  transform: translateY(24px);
+}
+.cine-hint {
+  font-size: 13px;
+  color: var(--dim);
+}
+.cine-overlay--intro.is-ready .cine-intro__block h1 {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  transition: opacity 0.9s 1.15s var(--ease), transform 1.1s 1.15s var(--ease), filter 0.9s 1.15s var(--ease);
+}
+.cine-overlay--intro.is-ready .cine-intro__block p {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.9s 1.4s var(--ease), transform 1.1s 1.4s var(--ease);
+}
+.cine-overlay--intro.is-ready .cine-intro__row {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.9s 1.62s var(--ease), transform 1.1s 1.62s var(--ease);
+}
+
+/* ---------- Slide 7: Glacial Ice Freeze Overlay ---------- */
+.cine-overlay--freeze {
+  align-content: center;
+  justify-items: start;
+  --ink: #071a3d;
+  --dim: #26426e;
+  --line: rgba(7, 26, 61, 0.28);
+  color: #071a3d;
+}
+.cine-freeze__block {
+  width: min(46vw, 760px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.cine-freeze__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.52);
+  border: 1px solid rgba(7, 26, 61, 0.22);
+  backdrop-filter: blur(12px);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #071a3d;
+  opacity: 0;
+  transform: translateY(22px);
+  animation: deckSlide 0.85s 0.65s var(--ease) forwards;
+}
+.cine-freeze__block h2 {
+  font-size: clamp(32px, min(4.3vw, 7.6vh), 82px);
+  font-weight: 660;
+  font-variation-settings: 'SHRP' 100;
+  letter-spacing: -0.044em;
+  line-height: 1.02;
+  color: #071a3d;
+  opacity: 0;
+  transform: translateY(28px);
+  filter: blur(12px);
+  animation: deckRise 0.95s 0.82s var(--ease) forwards;
+}
+.cine-freeze__block p {
+  font-size: clamp(16px, 1.15vw, 20px);
+  line-height: 1.55;
+  color: #203d69;
+  max-width: 36em;
+  opacity: 0;
+  transform: translateY(22px);
+  animation: deckSlide 0.9s 1.02s var(--ease) forwards;
+}
+.cine-freeze__block p b {
+  color: #071a3d;
+  font-weight: 700;
+}
+.cine-freeze__block code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgba(7, 26, 61, 0.1);
+  color: #071a3d;
+  font-weight: 600;
+}
+.cine-freeze__sub {
+  font-size: clamp(14px, 0.95vw, 16px) !important;
+  color: #2c4c7a !important;
+  animation-delay: 1.15s !important;
+}
+.cine-freeze__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: 8px;
+  opacity: 0;
+  transform: translateY(22px);
+  animation: deckSlide 0.9s 1.28s var(--ease) forwards;
+}
+.cine-freeze__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 999px;
+  background: #071a3d;
+  color: #eef6ff;
+  font-size: 15px;
+  font-weight: 640;
+  cursor: pointer;
+  box-shadow: 0 14px 44px -10px rgba(7, 26, 61, 0.45);
+  transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease), background 0.2s;
+}
+.cine-freeze__cta:hover {
+  background: #0d2b5e;
+  transform: translateY(-2px);
+  box-shadow: 0 18px 54px -10px rgba(7, 26, 61, 0.6);
+}
+.cine-freeze__hint {
+  font-size: 13px;
+  color: #2c4c7a;
+}
+
+@media (max-width: 900px) {
+  .cine-intro__block {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .cine-overlay--freeze {
+    align-content: end;
+  }
+  .cine-freeze__block {
+    width: 100%;
+    max-width: 600px;
+  }
+}

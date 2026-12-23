@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { useWallet } from '@solana/wallet-adapter-react'
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui'
@@ -15,6 +15,7 @@ import {
   Share2,
   ShieldAlert,
   ShieldCheck,
+  Snowflake,
   ThumbsUp,
   Trash2,
   Unlock,
@@ -56,6 +57,7 @@ import { fmtDate, fmtDuration, splitDuration, timeAgo, useNow } from '../lib/tim
 
 type Tab = 'milestones' | 'story' | 'updates' | 'backers' | 'onchain'
 const QUICK_AMOUNTS = ['0.05', '0.1', '0.5', '1']
+const SEEN_FREEZE_CAMPAIGNS = new Set<string>()
 
 export default function CampaignDetails() {
   const { id } = useParams()
@@ -64,7 +66,7 @@ export default function CampaignDetails() {
   const toast = useToast()
   const { publicKey } = useWallet()
   const { campaigns, contributions, treasury, loading } = useSpark()
-  const { setScene, setVoteMood, setTranches } = useWorld()
+  const { setScene, setVoteMood, setTranches, triggerFreezeSplash } = useWorld()
   const { donate, withdraw, submitMilestoneProof, voteMilestone, freezeCampaign, cancel, close, postUpdate, refund } =
     useSparkActions()
   const now = useNow(1000)
@@ -106,6 +108,13 @@ export default function CampaignDetails() {
   const campVetoRatio = campaign && campaign.raised > 0 ? campaign.vetoVotes / campaign.raised : 0
   const campT1 = campaign ? campaign.tranche1Bps / 10_000 : 0.28
   const campT2 = campaign ? campaign.tranche2Bps / 10_000 : 0.35
+  const campKey = campaign?.key ?? ''
+  const campTitle = campaign?.title ?? ''
+  const campFrozen = campaign?.frozen ?? false
+  const campRaised = campaign?.raised ?? 0
+  const campEscrowLeft = campaign ? Math.max(0, campaign.raised - campaign.withdrawn - campaign.refunded) : 0
+  const campProtectedPct = campRaised > 0 ? Math.round((campEscrowLeft / campRaised) * 100) : 0
+  const prevFrozenRef = useRef<{ key: string; frozen: boolean }>({ key: '', frozen: false })
 
   useEffect(() => {
     if (!campStatus) return
@@ -123,6 +132,24 @@ export default function CampaignDetails() {
       setScene('vault', 0.28)
     }
   }, [campStatus, campMsState, campApproveRatio, campVetoRatio, campT1, campT2, setScene, setVoteMood, setTranches])
+
+  // Fire Slide 7 Glacial Ice Freeze animation when a campaign freezes live OR on first visit to a frozen campaign!
+  useEffect(() => {
+    if (!campKey) return
+    const prev = prevFrozenRef.current
+    const flippedLive = prev.key === campKey && !prev.frozen && campFrozen
+    prevFrozenRef.current = { key: campKey, frozen: campFrozen }
+
+    if (campFrozen && (flippedLive || !SEEN_FREEZE_CAMPAIGNS.has(campKey))) {
+      SEEN_FREEZE_CAMPAIGNS.add(campKey)
+      triggerFreezeSplash({
+        campaignTitle: campTitle,
+        protectedSol: fmtSol(campEscrowLeft),
+        protectedPct: campProtectedPct,
+        reason: flippedLive ? 'veto' : 'frozen',
+      })
+    }
+  }, [campKey, campTitle, campFrozen, campEscrowLeft, campProtectedPct, triggerFreezeSplash])
 
   if (loading && !campaign) {
     return (
@@ -238,8 +265,20 @@ export default function CampaignDetails() {
   const handleVote = async (approve: boolean) => {
     if (!publicKey) return
     setBusy(true)
+    const willTriggerFreeze =
+      !approve && !!myContribution && (campaign.vetoVotes + myContribution.amount) * 2 > campaign.raised
     try {
-      await voteMilestone(campaign, approve)
+      const sig = await voteMilestone(campaign, approve)
+      if (sig && willTriggerFreeze) {
+        SEEN_FREEZE_CAMPAIGNS.add(campaign.key)
+        const protectedPct = campaign.raised > 0 ? Math.round((escrowRemaining / campaign.raised) * 100) : 0
+        triggerFreezeSplash({
+          campaignTitle: campaign.title,
+          protectedSol: fmtSol(escrowRemaining),
+          protectedPct,
+          reason: 'veto',
+        })
+      }
     } finally {
       setBusy(false)
     }
@@ -249,7 +288,17 @@ export default function CampaignDetails() {
     if (!publicKey) return
     setBusy(true)
     try {
-      await freezeCampaign(campaign)
+      const sig = await freezeCampaign(campaign)
+      if (sig) {
+        SEEN_FREEZE_CAMPAIGNS.add(campaign.key)
+        const protectedPct = campaign.raised > 0 ? Math.round((escrowRemaining / campaign.raised) * 100) : 0
+        triggerFreezeSplash({
+          campaignTitle: campaign.title,
+          protectedSol: fmtSol(escrowRemaining),
+          protectedPct,
+          reason: 'ghost',
+        })
+      }
     } finally {
       setBusy(false)
     }
@@ -824,9 +873,26 @@ export default function CampaignDetails() {
 
             {/* Status Notices */}
             {status === 'frozen' && (
-              <div className="notice notice--danger">
-                <ShieldAlert size={18} />
-                <div>{t('ms.frozenNote')}</div>
+              <div className="notice notice--danger" style={{ flexDirection: 'column', gap: 10 }}>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                  <ShieldAlert size={18} />
+                  <div>{t('ms.frozenNote')}</div>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn--sm btn--ice"
+                  onClick={() =>
+                    triggerFreezeSplash({
+                      campaignTitle: campaign.title,
+                      protectedSol: fmtSol(escrowRemaining),
+                      protectedPct: campaign.raised > 0 ? Math.round((escrowRemaining / campaign.raised) * 100) : 0,
+                      reason: 'frozen',
+                    })
+                  }
+                >
+                  <Snowflake size={14} />
+                  {lang === 'ru' ? 'Повторить анимацию заморозки' : 'Replay Freeze Animation'}
+                </button>
               </div>
             )}
             {status === 'cancelled' && (

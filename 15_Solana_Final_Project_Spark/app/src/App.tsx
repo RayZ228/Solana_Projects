@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Route, Routes } from 'react-router-dom'
+import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useConnection, useWallet } from '@solana/wallet-adapter-react'
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui'
-import { AlertTriangle, ExternalLink, Landmark, Menu, Pause, Play, Wallet, X } from 'lucide-react'
+import { AlertTriangle, ExternalLink, Landmark, Menu, Pause, Play, Sparkles, Wallet, X } from 'lucide-react'
 
 import { useI18n } from './lib/i18n'
 import { PROGRAM_ID, explorerUrl, fmtSol, shortAddr } from './lib/spark'
@@ -40,8 +40,17 @@ function Layout({ children }: { children: React.ReactNode }) {
   const { connection } = useConnection()
   const { publicKey } = useWallet()
   const { programDeployed, treasury, version } = useSpark()
-  const { ready: worldReady, paused: worldPaused, togglePause } = useWorld()
+  const { ready: worldReady, paused: worldPaused, introOpen, freezeOpen, togglePause, replayIntro } = useWorld()
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
+
+  const openIntro = () => {
+    setMenuOpen(false)
+    if (pathname !== '/') navigate('/')
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
+    replayIntro()
+  }
   const [scrolled, setScrolled] = useState(false)
   const [balanceLamports, setBalanceLamports] = useState<number | null>(null)
 
@@ -70,7 +79,7 @@ function Layout({ children }: { children: React.ReactNode }) {
   }, [connection, publicKey, version])
 
   return (
-    <div className="layout">
+    <div className={`layout ${introOpen || freezeOpen ? 'layout--cine' : ''}`}>
       <nav className={`nav ${scrolled ? 'nav--scrolled' : ''}`}>
         <div className="container nav__inner">
           <Link to="/" className="brand" onClick={() => setMenuOpen(false)}>
@@ -113,15 +122,26 @@ function Layout({ children }: { children: React.ReactNode }) {
               </a>
             )}
             {worldReady && (
-              <button
-                type="button"
-                className={`gl-toggle ${!worldPaused ? 'gl-toggle--active' : ''}`}
-                onClick={togglePause}
-                title={worldPaused ? 'Resume 3D animation' : 'Pause 3D animation'}
-                aria-label={worldPaused ? 'Resume 3D animation' : 'Pause 3D animation'}
-              >
-                {worldPaused ? <Play size={14} /> : <Pause size={14} />}
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="gl-toggle"
+                  onClick={openIntro}
+                  title={lang === 'ru' ? 'Повторить 3D-интро' : 'Replay 3D Intro'}
+                  aria-label={lang === 'ru' ? 'Повторить 3D-интро' : 'Replay 3D Intro'}
+                >
+                  <Sparkles size={14} />
+                </button>
+                <button
+                  type="button"
+                  className={`gl-toggle ${!worldPaused ? 'gl-toggle--active' : ''}`}
+                  onClick={togglePause}
+                  title={worldPaused ? 'Resume 3D animation' : 'Pause 3D animation'}
+                  aria-label={worldPaused ? 'Resume 3D animation' : 'Pause 3D animation'}
+                >
+                  {worldPaused ? <Play size={14} /> : <Pause size={14} />}
+                </button>
+              </>
             )}
             <div className="lang-toggle">
               <button type="button" className={lang === 'en' ? 'active' : ''} onClick={() => setLang('en')}>

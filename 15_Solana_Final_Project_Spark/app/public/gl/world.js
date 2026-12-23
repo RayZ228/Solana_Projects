@@ -1,16 +1,5 @@
-/* Spark 3D WebGL Living World — adapted for the live Spark dApp from the Spark 3D Deck.
-   One continuous WebGL world with 13 seamlessly morphing scenes:
-   - start: giant ray-traced escrow crystal with burning bolt + 115k mouse-reactive particle swarm
-   - vault: crystal surrounded by orbiting PDA seed rings
-   - tranches: crystal physically sliced into 3 floating live-updating tranches (Start / MVP / Final)
-   - proof: 3 hexagonal energy gates
-   - vote: 24 iridescent stake-weighted glass voter orbs synced to real on-chain votes
-   - freeze: arctic sapphire frozen crystal with erupting ice shards
-   - refund: proportional mint refund streams
-   - treasury: 1,000 metallic ingots cylinder with 25 glowing mint 2.5% fee bars
-   - security: hexagonal defense shield deflecting attack bolts
-   - network: 3D Solana validator globe + 3 PDA hub crystals
-   - live: 5 cosmic campaign planets in deep space */
+/* Spark 3D WebGL Living World — with Slide 1 Site Intro (SPARK wordmark + crystal big-bang)
+   and Slide 7 Glacial Freeze sequence (arctic flash + 170 erupting ice crystals + screen frost). */
 window.World = (() => {
   if (!window.THREE || !window.GL) return null;
   const T = THREE, V3 = T.Vector3, TAU = Math.PI * 2;
@@ -23,7 +12,7 @@ window.World = (() => {
 
   const VIOLET = '#a66bff', MINT = '#19f0a8', RED = '#ff3d5e', GOLD = '#ffb547', ICE = '#6fb4ff';
 
-  /* ---------- scenes: camera, light and mood (tuned for dark-glass dApp readability) ---------- */
+  /* ---------- scenes: camera, light and mood ---------- */
   const base = {
     cam: [0, 0, 10], look: [0, 0, 0], fov: [34], sh: [0, 0], nsh: [0, .28], nd: [1.45],
     low: L('#07060d'), high: L('#140c2c'), glow: L('#3a1a86', .5), gp: [.3, .1], stars: [1], neb: [1],
@@ -31,6 +20,31 @@ window.World = (() => {
     eBase: L('#1a1038', .8), eA: L('#9a5cff', 1.3), eB: L('#19f0a8', 1.1), eC: [1.2, 1.2, 1.4], edge: [1],
     bloom: [.55], bth: [1], vig: [.88], gain: [1], word: [0], sd: [.68, 0, 0, 0], shade: [.03, .02, .05], hw: [3],
   };
+
+  /* Bright glacial Slide 7 overrides (blended smoothly via S.freezeFullNow when Freeze Splash is active) */
+  const FREEZE_BRIGHT = {
+    bolt: .42,
+    halo: L('#3f8dff', .8),
+    core: L('#cfe6ff', 1.1),
+    low: L('#79b3f7', 1.35),
+    high: L('#e9f4ff', 2.5),
+    glow: L('#ffffff', .8),
+    stars: 0,
+    neb: .16,
+    tint: [.55, .22, .06],
+    eBase: L('#8fc0f5', 1.1),
+    eA: L('#ffffff', .55),
+    eB: L('#7fb6ff', .6),
+    eC: [.7, .8, .9],
+    bloom: .10,
+    bth: 3.0,
+    vig: .12,
+    gain: .8,
+    edge: .8,
+    shade: [232 / 255, 243 / 255, 255 / 255],
+    sd: [.76, 0, 0, 0],
+  };
+
   const L4 = [.68, 0, 0, 0], R4 = [0, .68, 0, 0], QUIET = {
     start: [[5, 4, 12], [.62, 0, .28, 0], 2.5],
     problem: [[7, 2, 2], [.82, 0, 0, 0], 4.3],
@@ -46,15 +60,16 @@ window.World = (() => {
     live: [[5, 5, 14], [0, 0, .4, .35], 4.7],
     next: [[14, 7, 38], L4, 2.4],
   };
+
   const SC = [
-    { id: 'start', cam: [0, .15, 9.8], sh: [.34, .03], nsh: [0, .24], nd: [1.35], gem: [1], gs: [1.14], word: [0], glow: L('#4a1fb0', .62), gp: [.34, .12], low: L('#050409'), high: L('#120a2a'), bloom: [.58] },
+    { id: 'start', cam: [0, .15, 9.8], sh: [.34, .03], nsh: [0, .24], nd: [1.35], gem: [1], gs: [1.14], word: [0], glow: L('#4a1fb0', .62), gp: [.34, .12], low: L('#050409'), high: L('#120a2a'), bloom: [.55] },
     { id: 'problem', cam: [0, 2.5, 19.5], sh: [.36, .02], nsh: [0, .36], nd: [1.35], low: L('#020102'), high: L('#1c0506'), glow: L('#7a1c08', .36), gp: [.4, 0], neb: [1.1], bloom: [.3], gain: [.8], halo: L(GOLD), eA: L(GOLD), eB: L(RED) },
     { id: 'vault', cam: [0, 1.0, 12.2], sh: [.26, 0], nsh: [0, .28], gem: [1], gs: [1.06], low: L('#08041c'), high: L('#210d5e'), glow: L('#6a35f0', .52), gp: [.25, 0], bloom: [.5], gain: [.92], neb: [.75] },
     { id: 'tranches', cam: [0, .35, 11.4], sh: [.34, 0], nsh: [0, .38], nd: [1.35], gs: [1.08], low: L('#03090f'), high: L('#062934'), glow: L('#0b7a72', .52), gp: [.38, 0], bloom: [.52], neb: [.82] },
     { id: 'proof', cam: [-.2, .9, 9.8], look: [.5, 0, -5], sh: [.16, .02], nsh: [-.05, .3], nd: [1.25], low: L('#060716'), high: L('#14194c'), glow: L('#3a52ff', .44), gp: [.12, .1], bloom: [.5], neb: [.65] },
     { id: 'vote', cam: [0, 1.1, 13.0], sh: [.28, 0], nsh: [0, .36], gem: [1], gs: [.84], low: L('#0b0412'), high: L('#2b0e40'), glow: L('#9a2fb0', .44), gp: [.3, 0], bloom: [.55], gain: [1.02] },
-    /* Arctic Midnight Sapphire freeze — dramatic frost crystals while keeping white dApp text razor sharp */
-    { id: 'freeze', cam: [0, .7, 12.2], sh: [.32, 0], nsh: [0, .34], gem: [1], gs: [1.08], frost: [1], bolt: [.55], halo: L('#3f9cff', 1.1), core: L('#d8eeff', 1.3), low: L('#040c1e', 1.0), high: L('#0d2c5e', 1.25), glow: L('#4ea4ff', .6), gp: [.35, .1], stars: [.35], neb: [.55], tint: [.45, .18, .05], eBase: L('#235aa8', 1.0), eA: L('#9bd2ff', .9), eB: L('#3ee0ff', .8), eC: [.9, 1.0, 1.2], bloom: [.42], bth: [1.2], vig: [.58], gain: [.85], edge: [1.0] },
+    /* Dark Arctic Sapphire base (smoothly blends to FREEZE_BRIGHT during the Slide 7 Freeze Splash) */
+    { id: 'freeze', cam: [0, .7, 12.0], sh: [.33, 0], nsh: [0, .34], gem: [1], gs: [1.10], frost: [1], bolt: [.55], halo: L('#3f9cff', 1.1), core: L('#d8eeff', 1.3), low: L('#040c1e', 1.0), high: L('#0d2c5e', 1.25), glow: L('#4ea4ff', .6), gp: [.35, .1], stars: [.35], neb: [.55], tint: [.45, .18, .05], eBase: L('#235aa8', 1.0), eA: L('#9bd2ff', .9), eB: L('#3ee0ff', .8), eC: [.9, 1.0, 1.2], bloom: [.42], bth: [1.2], vig: [.58], gain: [.85], edge: [1.0] },
     { id: 'refund', cam: [0, .1, 12.6], sh: [.32, 0], nsh: [0, .38], gem: [1], gs: [.74], gpos: [-1.2, .45, 0], bolt: [.75], frost: [.3], halo: L('#7fffd8', .85), low: L('#021310'), high: L('#063a30'), glow: L('#12b987', .46), gp: [.35, 0], bloom: [.52], neb: [.72] },
     { id: 'treasury', cam: [0, 6.4, 15.6], look: [0, -.2, 0], sh: [.34, .02], nsh: [0, .34], low: L('#110633'), high: L('#3e1ca3', .82), glow: L('#7c4dff', .55), gp: [.35, .1], stars: [.35], neb: [.45], bloom: [.48], vig: [.65], gain: [.85] },
     { id: 'security', cam: [0, .5, 12.2], sh: [.36, 0], nsh: [0, .4], gem: [1], gs: [.92], low: L('#070206'), high: L('#260614'), glow: L('#a01238', .42), gp: [.4, 0], bloom: [.52], gain: [.9] },
@@ -66,7 +81,13 @@ window.World = (() => {
   const N = SC.length, KEYS = Object.keys(base), I = Object.fromEntries(SC.map((s, i) => [s.id, i]));
   const C = {}; for (const k of KEYS) C[k] = base[k].slice();
 
-  const S = { from: 0, to: 0, t: 1, e: 1, target: 0, time: 0, born: 0, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, dim: 0, dimNow: 0 };
+  const S = {
+    from: 0, to: 0, t: 1, e: 1, target: 0, time: 0, born: 0,
+    calm: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    dim: 0, dimNow: 0,
+    intro: 0, introNow: 0,
+    freezeFull: 0, freezeFullNow: 0,
+  };
   const w = i => S.from === S.to ? +(S.to === i) : (S.to === i ? S.e : 0) + (S.from === i ? 1 - S.e : 0);
   const age = new Float32Array(N);
 
@@ -178,9 +199,21 @@ window.World = (() => {
     W.sky = new T.Mesh(new T.PlaneGeometry(2, 2), sh(GL.skyV, GL.skyF, { uLow: { value: new V3() }, uHigh: { value: new V3() }, uGlow: { value: new V3() }, uGlowP: { value: new T.Vector2() }, uT: U.t, uStars: { value: 1 }, uNeb: { value: 1 }, uAspect: { value: 1 }, uInv: { value: new T.Matrix4() } }, { depthTest: false, depthWrite: false }));
     W.sky.frustumCulled = false; W.sky.renderOrder = -10; scene.add(W.sky);
 
-    /* tiny blank texture for unused wordmark uniform */
-    const wt = canvasTex(4, 4, () => {});
+    /* Giant SPARK wordmark behind the crystal during Slide 1 Site Intro */
+    let ratio = 4;
+    const wt = canvasTex(2048, 640, (c, a, b) => {
+      c.font = '900 520px Geologica, "Arial Black", sans-serif';
+      const m = c.measureText('SPARK');
+      const k = Math.min(1, 1990 / m.width);
+      c.font = `900 ${520 * k}px Geologica, "Arial Black", sans-serif`;
+      c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+      const mm = c.measureText('SPARK');
+      c.fillText('SPARK', a / 2, b / 2 + mm.actualBoundingBoxAscent / 2);
+      ratio = a / b;
+    });
     U.word = { value: wt };
+    W.word = new T.Mesh(new T.PlaneGeometry(1, 1), sh(GL.textV, GL.wordF, { uTex: U.word, uA: { value: 0 }, uT: U.t, uC1: { value: new V3(...L('#c9a6ff', 1.05)) }, uC2: { value: new V3(...L('#8dffd8', 1.05)) } }, PREMUL));
+    W.word.renderOrder = 1; W.word.ratio = ratio; scene.add(W.word);
 
     W.gem = gemMesh(); W.pc = [0, 1, 2].map(gemMesh);
     W.swarm = swarm();
@@ -232,7 +265,8 @@ window.World = (() => {
     W.orbs.pos = STAKE.map((_, i) => { const y = 1 - 2 * (((i + .5) * .7548777) % 1 * .9 + .05), r = Math.sqrt(1 - y * y), a = ((i + .5) * .5698403) % 1 * TAU; return new V3(Math.cos(a) * r, y * .92, Math.sin(a) * r).multiplyScalar(2.55 + (i % 4) * .24); });
     W.orbs.now = STAKE.map(() => new V3()); scene.add(W.orbs);
 
-    const ig = new T.LatheGeometry([[0, 0], [.13, 0], [.19, .72], [.10, .90], [0, 1]].map(a => new T.Vector2(...a)), 6).toNonIndexed(), inum = mobile ? 80 : 150;
+    /* 170 sharp faceted ice shards (Slide 7 Freeze) */
+    const ig = new T.LatheGeometry([[0, 0], [.13, 0], [.19, .72], [.10, .90], [0, 1]].map(a => new T.Vector2(...a)), 6).toNonIndexed(), inum = mobile ? 90 : 170;
     const ad = new Float32Array(inum * 2); for (let i = 0; i < inum; i++) { ad[i * 2] = R(); ad[i * 2 + 1] = R(); } ig.setAttribute('aD', new T.InstancedBufferAttribute(ad, 2));
     W.ice = new T.InstancedMesh(ig, sh(GL.iceV, GL.iceF, { uG: { value: 0 }, uA: { value: 1 } }, { side: T.DoubleSide }), inum); W.ice.frustumCulled = false; W.ice.renderOrder = 3;
     for (let i = 0; i < inum; i++) {
@@ -323,28 +357,73 @@ window.World = (() => {
   let kick = 0;
   function step(dt) {
     dt = Math.min(dt, .05); const slow = S.calm ? .25 : 1; S.time += dt * slow; U.t.value = S.time;
-    S.born = Math.min(1, S.born + dt / (S.calm ? .1 : 2.2));
+    const bornDur = S.calm ? .1 : S.intro > .5 ? 3.2 : 1.6;
+    S.born = Math.min(1, S.born + dt / bornDur);
     S.dimNow += (S.dim - S.dimNow) * (1 - Math.exp(-dt * 4));
+    S.introNow += (S.intro - S.introNow) * (1 - Math.exp(-dt * 3.6));
+    S.freezeFullNow += (S.freezeFull - S.freezeFullNow) * (1 - Math.exp(-dt * 3.8));
 
     if (S.t >= 1 && S.target !== S.to) { S.from = S.to; S.to = S.target; S.t = 0; age[S.to] = 0; }
-    if (S.t < 1) S.t = Math.min(1, S.t + dt / (S.calm ? .4 : 1.55) * (S.target !== S.to ? 2.5 : 1)); else S.from = S.to;
+    const transDur = S.to === I.freeze && S.freezeFull > .5 ? 2.1 : 1.55;
+    if (S.t < 1) S.t = Math.min(1, S.t + dt / (S.calm ? .4 : transDur) * (S.target !== S.to ? 2.5 : 1)); else S.from = S.to;
     const x = S.t; S.e = x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
     const e = S.e, A = SC[S.from], B = SC[S.to], punch = S.from === S.to || S.calm ? 0 : Math.sin(Math.PI * clamp(x)) ** 2;
     for (const k of KEYS) for (let i = 0; i < C[k].length; i++) C[k][i] = mix(A[k][i], B[k][i], e);
     for (let i = 0; i < N; i++) if (w(i) > 0) age[i] += dt; else age[i] = 0;
 
+    /* Blend Slide 1 Intro layout cleanly over Scene 0 ('start') */
+    const introW = S.introNow * w(I.start);
+    if (introW > .001) {
+      C.cam[2] = mix(C.cam[2], 9.4, introW);
+      C.sh[0] = mix(C.sh[0], 0, introW);
+      C.sh[1] = mix(C.sh[1], .13, introW);
+      C.gs[0] = mix(C.gs[0], 1.18, introW);
+      C.gp[0] = mix(C.gp[0], 0, introW);
+      C.gp[1] = mix(C.gp[1], .15, introW);
+      C.word[0] = mix(C.word[0], 1, introW);
+      C.sd[0] = mix(C.sd[0], 0, introW);
+      C.sd[2] = mix(C.sd[2], .72, introW);
+    }
+
+    /* Blend Slide 7 bright glacial Ice Freeze over Scene 6 ('freeze') */
+    const fzW = S.freezeFullNow * w(I.freeze);
+    if (fzW > .001) {
+      C.bolt[0] = mix(C.bolt[0], FREEZE_BRIGHT.bolt, fzW);
+      C.stars[0] = mix(C.stars[0], FREEZE_BRIGHT.stars, fzW);
+      C.neb[0] = mix(C.neb[0], FREEZE_BRIGHT.neb, fzW);
+      C.bloom[0] = mix(C.bloom[0], FREEZE_BRIGHT.bloom, fzW);
+      C.bth[0] = mix(C.bth[0], FREEZE_BRIGHT.bth, fzW);
+      C.vig[0] = mix(C.vig[0], FREEZE_BRIGHT.vig, fzW);
+      C.gain[0] = mix(C.gain[0], FREEZE_BRIGHT.gain, fzW);
+      C.edge[0] = mix(C.edge[0], FREEZE_BRIGHT.edge, fzW);
+      for (let i = 0; i < 3; i++) {
+        C.halo[i] = mix(C.halo[i], FREEZE_BRIGHT.halo[i], fzW);
+        C.core[i] = mix(C.core[i], FREEZE_BRIGHT.core[i], fzW);
+        C.low[i] = mix(C.low[i], FREEZE_BRIGHT.low[i], fzW);
+        C.high[i] = mix(C.high[i], FREEZE_BRIGHT.high[i], fzW);
+        C.glow[i] = mix(C.glow[i], FREEZE_BRIGHT.glow[i], fzW);
+        C.tint[i] = mix(C.tint[i], FREEZE_BRIGHT.tint[i], fzW);
+        C.eBase[i] = mix(C.eBase[i], FREEZE_BRIGHT.eBase[i], fzW);
+        C.eA[i] = mix(C.eA[i], FREEZE_BRIGHT.eA[i], fzW);
+        C.eB[i] = mix(C.eB[i], FREEZE_BRIGHT.eB[i], fzW);
+        C.eC[i] = mix(C.eC[i], FREEZE_BRIGHT.eC[i], fzW);
+        C.shade[i] = mix(C.shade[i], FREEZE_BRIGHT.shade[i], fzW);
+      }
+      for (let i = 0; i < 4; i++) C.sd[i] = mix(C.sd[i], FREEZE_BRIGHT.sd[i], fzW);
+    }
+
     mouse.x += (mouse.tx - mouse.x) * (1 - Math.exp(-dt * 3));
     mouse.y += (mouse.ty - mouse.y) * (1 - Math.exp(-dt * 3));
     const nd = narrow ? C.nd[0] : clamp(1.68 * vh / vw, 1, 1.35);
-    const dolly = 1 - punch * .18 + (1 - sm(0, 1, S.born)) * .4;
+    const dolly = 1 - punch * .2 + (1 - sm(0, 1, S.born)) * .5;
     const sx = narrow ? C.nsh[0] : C.sh[0], sy = narrow ? C.nsh[1] : C.sh[1];
     camera.position.set(
-      C.look[0] + (C.cam[0] - C.look[0]) * nd * dolly + mouse.x * .65 + Math.sin(S.time * .19) * .2,
-      C.look[1] + (C.cam[1] - C.look[1]) * nd * dolly + mouse.y * .45 + Math.sin(S.time * .23) * .12,
+      C.look[0] + (C.cam[0] - C.look[0]) * nd * dolly + mouse.x * .72 + Math.sin(S.time * .19) * .2,
+      C.look[1] + (C.cam[1] - C.look[1]) * nd * dolly + mouse.y * .48 + Math.sin(S.time * .23) * .12,
       C.look[2] + (C.cam[2] - C.look[2]) * nd * dolly,
     );
-    if (punch) { tmp.copy(camera.position).applyAxisAngle(tmp2.set(0, 1, 0), punch * .18 * (S.to > S.from ? 1 : -1)); camera.position.copy(tmp); }
-    camera.fov = C.fov[0] + punch * 10; camera.aspect = vw / vh; camera.updateProjectionMatrix();
+    if (punch) { tmp.copy(camera.position).applyAxisAngle(tmp2.set(0, 1, 0), punch * .2 * (S.to > S.from ? 1 : -1)); camera.position.copy(tmp); }
+    camera.fov = C.fov[0] + punch * 12; camera.aspect = vw / vh; camera.updateProjectionMatrix();
     camera.projectionMatrix.elements[8] = -sx; camera.projectionMatrix.elements[9] = -sy;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.lookAt(C.look[0], C.look[1], C.look[2]); camera.updateMatrixWorld();
@@ -355,11 +434,23 @@ window.World = (() => {
     s.uGlowP.value.set(narrow ? 0 : C.gp[0], narrow ? sy : C.gp[1]);
     s.uStars.value = C.stars[0]; s.uNeb.value = C.neb[0]; s.uAspect.value = camera.aspect; s.uInv.value.copy(U.vp.value).invert();
     for (const k of ['eBase', 'eA', 'eB', 'eC']) U[k].value.fromArray(C[k]); U.edge.value = C.edge[0];
-    U.wordR.value.set(1, 1, -3.4, 0);
+
+    /* Giant SPARK wordmark (visible during Slide 1 Intro, zooms away smoothly on enter) */
+    {
+      const op = C.word[0] * sm(.32, .95, S.born);
+      const z = -3.4;
+      const h = Math.tan(A.fov[0] * Math.PI / 360) * (9.4 * (narrow ? 1.35 : clamp(1.68 * vh / vw, 1, 1.35)) - z);
+      const hw = Math.min(h * camera.aspect * (narrow ? .95 : .92), h * 2.45);
+      W.word.scale.set(hw * 2, hw * 2 / W.word.ratio, 1);
+      W.word.position.set(0, 0, z - (1 - C.word[0]) * 9);
+      W.word.visible = op > .003;
+      W.word.material.uniforms.uA.value = op;
+      U.wordR.value.set(hw, hw / W.word.ratio, W.word.position.z, op);
+    }
 
     cutsNow[0] += (cuts[0] - cutsNow[0]) * (1 - Math.exp(-dt * 6));
     cutsNow[1] += (cuts[1] - cutsNow[1]) * (1 - Math.exp(-dt * 6));
-    spin.g += dt * slow * (.26 + punch * 1.8); const sway = Math.sin(S.time * .6) * .16;
+    spin.g += dt * slow * (.26 + punch * 2.0); const sway = Math.sin(S.time * .6) * .16;
     const split = (S.from === I.vault || S.from === I.start) && S.to === I.tranches ? 1 : S.from === I.tranches && (S.to === I.vault || S.to === I.start) ? -1 : 0;
     const hv = split === 1 ? e : split === -1 ? 1 - e : 0;
     let gs = C.gs[0] * sm(0, 1, C.gem[0]) * (.6 + .4 * sm(.1, .8, S.born));
@@ -403,7 +494,7 @@ window.World = (() => {
     k = w(I.vault); W.rings.forEach((m, i) => { m.visible = k > .01; m.material.uniforms.uA.value = k; m.material.uniforms.uOff.value = S.time * .018 * m.sp; m.scale.setScalar(mix(1.9 + i * .3, 1, sm(0, 1, k))); });
     k = w(I.proof); W.gates.forEach((g, i) => { g.visible = k > .01; g.scale.setScalar(Math.max(.001, sm(i * .12, .7 + i * .14, k))); g.children[1].rotation.z = Math.PI / 6; g.k.material.uniforms.uA.value = k; });
     k = w(I.vote); W.orbs.visible = k > .01; if (W.orbs.visible) orbsUpdate(sm(0, 1, k), dt);
-    k = w(I.freeze); W.ice.visible = k > .01; W.ice.material.uniforms.uG.value = S.to === I.freeze ? sm(.3, 1, k) * clamp(age[I.freeze] / 2.2) ** .6 : sm(.25, 1, k);
+    k = w(I.freeze); W.ice.visible = k > .01; W.ice.material.uniforms.uG.value = S.to === I.freeze ? sm(.35, 1, k) * clamp(age[I.freeze] / 2.6) ** .6 : sm(.25, 1, k);
     k = w(I.treasury); W.bars.visible = W.cap.visible = W.lit.visible = k > .01; if (W.bars.visible) barsUpdate(k);
     k = w(I.security); W.shield.visible = W.shot.visible = k > .01;
     if (W.shield.visible) {
@@ -425,14 +516,19 @@ window.World = (() => {
 
     kick *= Math.exp(-dt * 5);
     const f = fin.uniforms;
-    f.uT.value = S.time; f.uAspect.value = camera.aspect; f.uWarp.value = punch * .65 + kick * .04;
-    const fz = w(I.freeze); f.uFreeze.value = sm(.3, 1, fz) * (narrow ? .45 : .55);
+    f.uT.value = S.time; f.uAspect.value = camera.aspect; f.uWarp.value = punch * .82 + kick * .05;
+    const fz = w(I.freeze);
+    const frostStrength = mix(narrow ? .42 : .52, narrow ? .72 : 1.0, S.freezeFullNow);
+    f.uFreeze.value = sm(.3, 1, fz) * frostStrength;
     f.uVig.value = C.vig[0];
-    const fl = split ? Math.exp(-((hv - .32) ** 2) * 260) * .35 : 0;
-    f.uFlash.value = fl * (S.calm ? 0 : 1.2);
-    f.uFade.value = sm(0, .15, S.born) * (1 - S.dimNow * .62);
+    const freezeFlash = S.to === I.freeze && S.t < 1 ? Math.exp(-((S.t - .52) ** 2) * 60) : 0;
+    const splitFlash = split ? Math.exp(-((hv - .32) ** 2) * 260) * .45 : 0;
+    const bornFlash = S.intro > .5 && S.born < 1 ? Math.max(0, 1 - Math.abs(S.born - .2) * 9) * .55 : 0;
+    f.uFlash.value = (freezeFlash + splitFlash) * (S.calm ? 0 : 1.4) + bornFlash * (S.calm ? 0 : 1);
+    const effDim = S.dimNow * (1 - Math.max(introW, fzW));
+    f.uFade.value = sm(0, .09, S.born) * (1 - effDim * .62);
     f.uSh.value.fromArray(C.shade); f.uSd.value.fromArray(C.sd).multiplyScalar(sm(.25, .8, S.born)); f.uTop.value = 0;
-    bloom.strength = C.bloom[0] * .24 + punch * .04; bloom.threshold = C.bth[0]; bloom.radius = .72;
+    bloom.strength = C.bloom[0] * .24 + punch * .05; bloom.threshold = C.bth[0]; bloom.radius = .72;
   }
 
   function fire(k) { shot.k = k; shot.t = 0; shot.last = k; }
@@ -496,9 +592,13 @@ window.World = (() => {
 
       const warm = () => {
         if (ready || disposed) return;
-        const at = S.target; S.born = 1;
+        const at = S.target, inSaved = S.intro, fzSaved = S.freezeFull;
+        S.born = 1; S.intro = S.introNow = 0; S.freezeFull = S.freezeFullNow = 0;
         for (let i = 0; i < N; i++) { S.from = S.to = S.target = i; S.t = 1; step(.001); fin.uniforms.uFade.value = 0; composer.render(); }
-        S.from = S.to = S.target = at; S.born = S.time = 0; age.fill(0); shot.k = -1; shot.auto = 0; shot.last = -1;
+        S.from = S.to = S.target = at;
+        S.intro = S.introNow = inSaved;
+        S.freezeFull = S.freezeFullNow = fzSaved;
+        S.born = 0; S.time = 0; age.fill(0); shot.k = -1; shot.auto = 0; shot.last = -1;
         ready = true; last = performance.now();
       };
       return Promise.race([
@@ -521,6 +621,40 @@ window.World = (() => {
     goScene(name, now) {
       const idx = I[name];
       if (idx != null) api.go(idx, now);
+    },
+    setIntro(on, instant) {
+      S.intro = on ? 1 : 0;
+      if (instant) S.introNow = S.intro;
+      if (on) {
+        S.target = I.start;
+        if (instant) { S.from = S.to = I.start; S.t = 1; }
+      }
+    },
+    replayIntro() {
+      S.from = S.to = S.target = I.start;
+      S.t = 1;
+      S.intro = 1;
+      S.introNow = 1;
+      S.freezeFull = 0;
+      S.freezeFullNow = 0;
+      S.born = 0;
+      S.time = 0;
+      age.fill(0);
+    },
+    triggerFreeze() {
+      /* Dramatic Slide 7 freezing sequence: sweeps from dark Vault crystal -> arctic flash -> 170 erupting ice shards + frost! */
+      S.intro = 0;
+      S.from = S.to === I.freeze ? I.vault : S.to;
+      S.to = I.freeze;
+      S.target = I.freeze;
+      S.t = 0;
+      S.born = 1;
+      age[I.freeze] = 0;
+      S.freezeFull = 1;
+      S.freezeFullNow = 1;
+    },
+    setFreezeSplash(on) {
+      S.freezeFull = on ? 1 : 0;
     },
     setTranches(a, b) {
       cuts[0] = clamp(a, .15, .40);

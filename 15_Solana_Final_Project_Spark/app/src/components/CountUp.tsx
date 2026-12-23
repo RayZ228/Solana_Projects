@@ -11,16 +11,16 @@ type Props = {
  */
 export function CountUp({ value, duration = 780, format }: Props) {
   const [display, setDisplay] = useState(value)
-  const fromRef = useRef(0)
+  const fromRef = useRef(value)
 
   useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      fromRef.current = value
-      setDisplay(value)
-      return
-    }
     const startVal = fromRef.current
     if (startVal === value) return
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      fromRef.current = value
+      const id = requestAnimationFrame(() => setDisplay(value))
+      return () => cancelAnimationFrame(id)
+    }
     const start = performance.now()
     let raf = 0
 

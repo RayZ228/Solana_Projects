@@ -17,7 +17,7 @@ type SortMode = 'trending' | 'newest' | 'ending' | 'most'
 export default function Explore() {
   const { t, lang } = useI18n()
   const { campaigns, contributions, loading, error, refresh } = useSpark()
-  const { setScene, pulse } = useWorld()
+  const { setScene } = useWorld()
   const now = useNow(15_000)
 
   const [catFilter, setCatFilter] = useState(-1)
@@ -32,21 +32,30 @@ export default function Explore() {
 
   useScrollReveal(campaigns.length)
 
-  // Morph the 3D living WebGL world smoothly as the visitor scrolls through Explore.
+  // Morph the 3D living WebGL world smoothly as the visitor scrolls through Explore (with hysteresis).
   useEffect(() => {
+    let lastZone: 0 | 1 | 2 = 0
     const onScroll = () => {
-      const mid = window.innerHeight * 0.45
-      const expTop = exploreRef.current?.getBoundingClientRect().top ?? 9999
-      const howTop = howRef.current?.getBoundingClientRect().top ?? 9999
-      if (expTop < mid) {
-        setScene('live', 0.44)
-        setZone(2)
-      } else if (howTop < mid) {
-        setScene('vault', 0.26)
-        setZone(1)
-      } else {
+      if (window.scrollY < 100) {
+        lastZone = 0
         setScene('start', 0)
         setZone(0)
+        return
+      }
+      const mid = window.innerHeight * 0.48
+      const expTop = exploreRef.current?.getBoundingClientRect().top ?? 9999
+      const howTop = howRef.current?.getBoundingClientRect().top ?? 9999
+      const pad = 60
+      let next: 0 | 1 | 2 = lastZone
+      if (expTop < mid - (lastZone === 2 ? -pad : pad)) next = 2
+      else if (howTop < mid - (lastZone === 1 ? -pad : pad)) next = 1
+      else next = 0
+      if (next !== lastZone) {
+        lastZone = next
+        setZone(next)
+        if (next === 2) setScene('live', 0.44)
+        else if (next === 1) setScene('vault', 0.26)
+        else setScene('start', 0)
       }
     }
     onScroll()
@@ -114,11 +123,7 @@ export default function Explore() {
               <p className="hero__subtitle">{t('hero.subtitle')}</p>
 
               <div className="hero__ctas">
-                <Link
-                  to="/create"
-                  className="btn btn--primary btn--lg"
-                  onMouseEnter={() => pulse('#a66bff', 0.32)}
-                >
+                <Link to="/create" className="btn btn--primary btn--lg">
                   <Sparkles size={17} />
                   {t('hero.ctaCreate')}
                 </Link>

@@ -307,7 +307,7 @@ window.World = (() => {
       m.scale.setScalar(d.r); m.renderOrder = 6;
       const arc = (p, r0, r1, c, k) => { const x = new T.Mesh(new T.RingGeometry(r0, r1, 96, 1, Math.PI / 2, -TAU * p), new T.MeshBasicMaterial({ color: new T.Color(...L(c, k)), side: T.DoubleSide, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); x.renderOrder = 7; return x; };
       const a0 = arc(1, d.r * 1.38, d.r * 1.395, '#ffffff', .35), a1 = arc(d.pct, d.r * 1.345, d.r * 1.43, d.ring, 1.8);
-      g.add(m, a0, a1); g.d = d; g.rings = [a0, a1]; scene.add(g); return g;
+      g.add(m, a0, a1); g.d = d; g.m = m; g.rings = [a0, a1]; scene.add(g); return g;
     });
   }
 
@@ -360,7 +360,7 @@ window.World = (() => {
 
   let kick = 0;
   function step(dt) {
-    dt = Math.min(dt, .05); const slow = S.calm ? .25 : 1; S.time += dt * slow; U.t.value = S.time;
+    dt = Math.min(dt, .04); const slow = S.calm ? .25 : 1; S.time += dt * slow; U.t.value = S.time;
     const bornDur = S.calm ? .1 : S.intro > .5 ? 3.2 : 1.6;
     S.born = Math.min(1, S.born + dt / bornDur);
     S.dimNow += (S.dim - S.dimNow) * (1 - Math.exp(-dt * 4));
@@ -537,12 +537,14 @@ window.World = (() => {
     k = w(I.live); W.planets.forEach((g, i) => {
       g.visible = k > .01; const z = sm(i * .07, .65 + i * .08, k), d = g.d, cx = narrow ? .62 : 1;
       g.position.set(d.p[0] * cx, d.p[1] * (narrow ? 2.6 : 1) + Math.sin(S.time * .5 + i * 1.9) * .1, d.p[2] - (1 - z) * 6);
-      g.scale.setScalar(Math.max(.001, z * (narrow ? .85 : 1))); g.rings.forEach(r => { r.lookAt(camera.position); r.material.opacity = z; });
+      g.scale.setScalar(Math.max(.001, z * (narrow ? .85 : 1)));
+      if (g.m) g.m.material.uniforms.uA.value = z;
+      g.rings.forEach(r => { r.lookAt(camera.position); r.material.opacity = z; });
     });
 
     kick *= Math.exp(-dt * 5);
     const f = fin.uniforms;
-    f.uT.value = S.time; f.uAspect.value = camera.aspect; f.uWarp.value = punch * .82 + kick * .05 + S.pulse * .12;
+    f.uT.value = S.time; f.uAspect.value = camera.aspect; f.uWarp.value = punch * .78 + kick * .04;
     const fz = w(I.freeze);
     const frostStrength = mix(narrow ? .42 : .52, narrow ? .72 : 1.0, S.freezeFullNow);
     f.uFreeze.value = clamp(sm(.3, 1, fz) * frostStrength + S.frostPrevNow * .34, 0, 1);
@@ -550,14 +552,12 @@ window.World = (() => {
     const freezeFlash = S.to === I.freeze && S.t < 1 ? Math.exp(-((S.t - .52) ** 2) * 60) : 0;
     const splitFlash = split ? Math.exp(-((hv - .32) ** 2) * 260) * .45 : 0;
     const bornFlash = S.intro > .5 && S.born < 1 ? Math.max(0, 1 - Math.abs(S.born - .2) * 9) * .55 : 0;
-    const pulseFlash = S.pulse * .34;
-    if (S.pulse > .05 && freezeFlash < .05) f.uFlashC.value.copy(pulseCol);
-    else f.uFlashC.value.set(1.6, 1.8, 2.2);
-    f.uFlash.value = (freezeFlash + splitFlash) * (S.calm ? 0 : 1.4) + (bornFlash + pulseFlash) * (S.calm ? 0 : 1);
+    f.uFlashC.value.set(1.6, 1.8, 2.2);
+    f.uFlash.value = (freezeFlash + splitFlash) * (S.calm ? 0 : 1.35) + bornFlash * (S.calm ? 0 : 1);
     const effDim = S.dimNow * (1 - Math.max(introW, fzW));
     f.uFade.value = sm(0, .09, S.born) * (1 - effDim * .62);
     f.uSh.value.fromArray(C.shade); f.uSd.value.fromArray(C.sd).multiplyScalar(sm(.25, .8, S.born)); f.uTop.value = 0;
-    bloom.strength = C.bloom[0] * .24 + punch * .05 + S.pulse * .12; bloom.threshold = C.bth[0]; bloom.radius = .72;
+    bloom.strength = C.bloom[0] * .24 + punch * .04 + S.pulse * .08; bloom.threshold = C.bth[0]; bloom.radius = .72;
   }
 
   function fire(k) {

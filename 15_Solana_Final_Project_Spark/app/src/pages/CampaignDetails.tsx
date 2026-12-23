@@ -479,7 +479,6 @@ export default function CampaignDetails() {
                       type="button"
                       className="btn btn--success btn--sm"
                       onClick={() => handleVote(true)}
-                      onMouseEnter={() => pulse('#19f0a8', 0.25)}
                       disabled={busy}
                     >
                       <ThumbsUp size={14} />

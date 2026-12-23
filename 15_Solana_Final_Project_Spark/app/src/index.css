@@ -1204,10 +1204,9 @@ main {
   padding: 28px 24px;
   position: relative;
   overflow: hidden;
-  transition: transform 0.35s var(--ease), border-color 0.3s;
+  transition: transform 0.25s var(--ease), border-color 0.25s, box-shadow 0.3s var(--ease);
 }
 .step:hover {
-  transform: translateY(-4px);
   border-color: var(--border-strong);
 }
 .step__num {
@@ -1285,8 +1284,7 @@ main {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transition: transform 0.4s var(--ease), box-shadow 0.4s var(--ease), border-color 0.3s;
-  animation: fadeUp 0.6s var(--ease) both;
+  transition: transform 0.25s var(--ease), box-shadow 0.35s var(--ease), border-color 0.25s;
 }
 .ccard:hover {
   transform: translateY(-6px);
@@ -3034,12 +3032,6 @@ body.overlay-lock {
    ========================================================================== */
 .spotlight-card {
   position: relative;
-  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  transition:
-    transform 0.32s var(--ease),
-    box-shadow 0.35s var(--ease),
-    border-color 0.25s;
-  will-change: transform;
 }
 .spotlight-card::before {
   content: '';
@@ -3054,13 +3046,14 @@ body.overlay-lock {
   );
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.35s var(--ease);
+  transition: opacity 0.3s ease;
   z-index: 2;
 }
 .spotlight-card:hover::before {
   opacity: 1;
 }
-.spotlight-card:hover {
+.spotlight-card:not(.reveal):hover,
+.spotlight-card.reveal.is-visible:hover {
   transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-5px);
 }
 
